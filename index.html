@@ -462,6 +462,30 @@ body{padding:0}
 .hi-right{display:flex;align-items:center;gap:10px}
 .history-item{background:var(--surface)}
 .hi-del{border:none;background:none;color:var(--text2);font-size:15px;cursor:pointer;padding:6px}
+
+/* inicio: cada receta es su propia tarjeta */
+#page-cocina{background:none;border:none;padding:6px 0 0}
+#page-cocina .hero,#page-cocina>.chips,#page-cocina>.time-chips{padding-left:8px;padding-right:8px}
+#page-cocina .cards{gap:18px;margin:12px 0 18px}
+#page-cocina .rcard{display:flex;flex-direction:column;background:var(--surface);border:1.5px solid var(--line2);border-radius:30px;padding:18px 18px 8px;overflow:hidden;box-shadow:0 10px 22px rgba(0,0,0,.13)}
+#page-cocina .rcard:nth-child(even){background:var(--soft)}
+.rcard .rc-foot{order:-1;align-items:flex-start}
+.rc-cat{display:inline-block;background:var(--ink);color:var(--bg);border-radius:20px;padding:4px 11px;font:700 11px sans-serif;text-transform:uppercase;letter-spacing:.6px;margin-bottom:9px}
+.rcard .rc-body{margin:10px 0 6px}
+.rcard .rc-body .plate{max-width:228px;margin-right:-30px}
+/* barra inferior con nombres */
+.tabbar{padding:7px;border-radius:30px}
+.tab{font:11px sans-serif;gap:4px;height:54px;padding:0 2px;min-width:0}
+.tab svg{width:22px;height:22px}
+.tab.active{border-radius:22px;flex:1;margin:0;font-weight:700}
+/* deslizar entre recetas */
+#page-detalle{touch-action:pan-y}
+#page-detalle.sale{transition:transform .16s ease,opacity .16s ease}
+.plato-nav{position:relative}
+.flecha{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:none;background:var(--surface);color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.3);font-size:24px;line-height:1;cursor:pointer;z-index:4}
+.flecha.izq{left:-10px}.flecha.der{right:-10px}
+.desliza{text-align:center;font:12px sans-serif;color:var(--text2);margin:-12px 0 16px}
+@media(prefers-reduced-motion:reduce){#page-detalle.sale{transition:none}}
 </style>
 </head>
 <body>
@@ -1076,7 +1100,7 @@ var DIETS=[
    note:'Sin carnes ni pescados',noteEn:'No meat or fish'},
   {id:'vegano',label:'Vegano',labelEn:'Vegan',
    icon:'🌱',
-   excludes:['mondongo','pulpo','cordero','grasa','pollo','pollo_muslo','carne_molida','lomo','asado','cerdo','panceta','jamon','jamon_crudo','salchicha','chorizo','atun_lata','salmon','merluza','camaron','sardinas','huevos','leche','leche_ent','leche_desc','manteca','crema','yogur','yogur_griego','queso','queso_c','queso_muzz','queso_ricota','leche_cond'],
+   excludes:['mondongo','pulpo','cordero','grasa','pollo','pollo_muslo','carne_molida','lomo','asado','cerdo','panceta','jamon','jamon_crudo','salchicha','chorizo','atun_lata','salmon','merluza','camaron','sardinas','huevos','leche','leche_ent','leche_desc','manteca','crema','yogur','yogur_griego','queso','queso_c','queso_muzz','queso_ricota','leche_cond','miel','dulce_leche'],
    note:'Sin productos animales',noteEn:'No animal products'},
   {id:'sinAzucar',label:'Sin azúcar',labelEn:'Sugar-free',
    icon:'🚫🍬',
@@ -1088,11 +1112,11 @@ var DIETS=[
    note:'Sin trigo ni gluten',noteEn:'No wheat or gluten'},
   {id:'sinLactosa',label:'Sin lactosa',labelEn:'Lactose-free',
    icon:'🥛❌',
-   excludes:['leche','leche_ent','leche_desc','manteca','crema','yogur','yogur_griego','queso','queso_c','queso_muzz','queso_ricota','leche_cond'],
+   excludes:['leche','leche_ent','leche_desc','manteca','crema','yogur','yogur_griego','queso','queso_c','queso_muzz','queso_ricota','leche_cond','dulce_leche'],
    note:'Sin lácteos',noteEn:'No dairy'},
   {id:'cetogenica',label:'Keto',labelEn:'Keto',
    icon:'🥑',
-   excludes:['arroz','arroz_int','pasta','pasta_int','pan','pan_molde','azucar','azucar_m','azucar_imp','polenta','choclo','lentejas','garbanzos','porotos'],
+   excludes:['arroz','arroz_int','pasta','pasta_int','pan','pan_molde','azucar','azucar_m','azucar_imp','polenta','choclo','lentejas','garbanzos','porotos','miel','dulce_leche','mermelada','jarabe_arce','leche_cond'],
    note:'Muy baja en carbohidratos',noteEn:'Very low carb'},
   {id:'kosher',label:'Kosher',labelEn:'Kosher',
    icon:'✡️',
@@ -1335,6 +1359,29 @@ function savePrefs(){
   prefs.kcal=parseInt(document.getElementById('pref-kcal').value)||2000;
 }
 
+// ── RECOMENDACIONES según preferencias y objetivos ──
+var REC_CALORICAS=['miel','dulce_leche','manteca','queso','pan','farofa'];
+function filtrarRecs(recs){
+  var fuera=[];
+  prefs.diets.forEach(function(id){var d=DIETS.find(function(x){return x.id===id;});if(d)fuera=fuera.concat(d.excludes);});
+  prefs.allergies.forEach(function(id){var a=ALLERGENS.find(function(x){return x.id===id;});if(a)fuera=fuera.concat(a.ingredients);});
+  var d=new Date(),hoyTxt=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  var comidas=cookHistory.reduce(function(t,x){return t+(x.eaten_on===hoyTxt?Number(x.kcal)||0:0);},0);
+  var cuidar=prefs.goal==='lose'||comidas>=prefs.kcal;
+  var ver=[],no=[];
+  recs.forEach(function(i){
+    (fuera.indexOf(i.id)>=0||(cuidar&&REC_CALORICAS.indexOf(i.id)>=0)?no:ver).push(i);
+  });
+  return {ver:ver,no:no};
+}
+function recsHTML(r,f){
+  if(!r.recs||!r.recs.length)return '';
+  var x=filtrarRecs(r.recs),es=appLang==='es';
+  var filas=x.ver.map(function(i){return '<div class="ing-row"><span class="ir-name">'+getName(i.id)+'</span><div class="ir-right"><div class="ir-qty">'+(Math.round(i.qty*f*100)/100)+i.unit+'</div></div></div>';}).join('');
+  var nota=x.no.length?'<div class="rec-nota" style="font-size:12px;opacity:.75;padding-top:6px">'+(es?'No te sugerimos ':'Not suggested: ')+x.no.map(function(i){return getName(i.id);}).join(', ')+(es?' por tus preferencias u objetivos.':' because of your preferences or goals.')+'</div>':'';
+  return '<div class="ing-box"><div class="ib-title">'+(es?'Recomendaciones (opcional)':'Suggestions (optional)')+'</div>'+filas+nota+'</div>';
+}
+
 // ── FOTOS ──
 // Cada receta busca img/nombre-de-la-receta (.jpg, .png o .webp).
 // Abrí la página con ?fotos al final para ver el nombre que espera cada una.
@@ -1528,14 +1575,15 @@ async function refreshCocinaApiMeals(){
 
 function localCardHTML(r){
   var st=calcStatus(r),es=appLang==='es',n=st.miss.length;
+  var cabeza='<div class="rc-foot"><div><span class="rc-cat">'+r.cat+'</span><div class="card-name">'+r.name+'</div>';
   return '<div class="card rcard" onclick="openWithNavList('+r.id+')">'+
     '<div class="rc-body"><div class="rc-stats">'+
     '<div><span>'+(es?'Tiempo':'Time')+'</span><b>'+opTiempoTxt(r.tiempo_min)+'</b></div>'+
     '<div><span>'+(es?'Porciones':'Servings')+'</span><b>'+r.porciones+'</b></div>'+
     '<div><span>'+(es?'Te faltan':'Missing')+'</span><b>'+(n?n+(es?(n===1?' cosa':' cosas'):''):(es?'Nada':'None'))+'</b></div></div>'+
     plateHTML(r,'')+'</div>'+
-    '<div class="rc-foot"><div><div class="card-name">'+r.name+'</div>'+
-    '<div class="rc-sub">'+r.cat+(r.region!=='all'?' · '+REGION_LABELS[r.region]:'')+' · '+Math.round(r.nut.kcal)+' kcal</div></div>'+
+    cabeza+
+    '<div class="rc-sub">'+(r.region!=='all'?REGION_LABELS[r.region]+' · ':'')+Math.round(r.nut.kcal)+' kcal</div></div>'+
     '<div class="rc-acts"><button type="button" class="act fav" data-fav="'+r.id+'" aria-label="'+(es?'Favorita':'Favorite')+'" onclick="event.stopPropagation();opFav('+r.id+')"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-8.9C1.7 8 3.7 5 6.8 5c2 0 3.6 1 5.2 3 1.6-2 3.2-3 5.2-3 3.1 0 5.1 3 3.800 6.100C19 15.6 12 20 12 20z"/></svg></button>'+
     '<button type="button" class="act" aria-label="'+(es?'Agregar a la lista':'Add to list')+'" onclick="event.stopPropagation();opALista('+r.id+')"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 8H6M10 20h.01M17 20h.01M12 10v3M10.5 11.5h3"/></svg></button></div></div></div>';
 }
@@ -1680,7 +1728,7 @@ function renderLocalDetalle(){
     '</div>'+
     
     '<div class="ing-box"><div class="ib-title">'+s('ingredientes')+' '+currentPorciones+' '+(currentPorciones===1?s('porcion'):s('porciones'))+'</div>'+ingRows+'</div>'+
-    (r.recs&&r.recs.length?'<div class="ing-box"><div class="ib-title">'+(appLang==='es'?'Recomendaciones (opcional)':'Suggestions (optional)')+'</div>'+r.recs.map(function(i){return '<div class="ing-row"><span class="ir-name">'+getName(i.id)+'</span><div class="ir-right"><div class="ir-qty">'+(Math.round(i.qty*f*100)/100)+i.unit+'</div></div></div>';}).join('')+'</div>':'')+
+    recsHTML(r,f)+
     (!canCook?'<div class="aviso">'+(appLang==='es'?'Algunos ingredientes no alcanzan. Ajustá las porciones.':'Some ingredients are insufficient. Adjust servings.')+'</div>':'')+
     '<button class="btn coral full" id="cocinar-btn" onclick="confirmarCocinar()" '+(canCook?'':' disabled')+'>'+(canCook?s('a_cocinar'):s('insuficiente'))+'</button>'+
     '<div class="success-msg" id="success-msg">'+s('listo')+'</div>'+
@@ -3199,7 +3247,7 @@ function comFormulario(){
     recetas:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6"/>',
     mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>'
   };
-  var TABS=[['cocina','Inicio','Home'],['inventario','Inventario','Inventory'],['lista','Lista','List'],['buscar','Buscar','Search'],['mas','Más','More']];
+  var TABS=[['cocina','Inicio','Home'],['inventario','Inventario','Inventory'],['lista','Compras','Shopping'],['buscar','Buscar','Search'],['mas','Más','More']];
   var MORE=[['recetas','Favoritas y recetas','Favorites and recipes'],['tips','Tips','Tips'],['balance','Balance','Balance'],['prefs','Preferencias','Preferences']];
   var CATS=[['all','Todo','All'],['Desayuno','Desayuno','Breakfast'],['Almuerzo','Almuerzo','Lunch'],['Cena','Cena','Dinner'],['Merienda','Merienda','Snack']];
   var bar=document.getElementById('tabbar'),sheet=document.getElementById('sheet'),chips=document.getElementById('cat-chips');
@@ -3217,7 +3265,7 @@ function comFormulario(){
     TABS.forEach(function(x){
       var busca=document.getElementById('page-cocina').classList.contains('buscando');
       var on=(x[0]===page&&!(x[0]==='cocina'&&busca))||(x[0]==='buscar'&&page==='cocina'&&busca)||(x[0]==='mas'&&inMore);
-      var tb=button(bar,'tab'+(on?' active':''),'<svg viewBox="0 0 24 24">'+ICONS[x[0]]+'</svg>'+t(x),function(e){
+      var tb=button(bar,'tab'+(on?' active':''),'<svg viewBox="0 0 24 24">'+ICONS[x[0]]+'</svg><span>'+t(x)+'</span>',function(e){
         e.stopPropagation();
         if(x[0]==='mas'){sheet.classList.toggle('open');return;}
         var pc=document.getElementById('page-cocina');
@@ -3274,7 +3322,7 @@ var opComi=1, opComiReceta=null;
     if(dueno===yo)return;
     var t=++turno, antes=dueno;
     dueno=yo;listo=null;
-    if(antes&&antes!=='local'){cookHistory=[];wishlist=[];shopList=[];invState=[];ponerMeta(2000,'balance');}
+    if(antes&&antes!=='local'){cookHistory=[];wishlist=[];shopList=[];invState=[];ponerMeta(2000,'balance',[],[]);}
     mesSel=null;otrosMeses={};meses=[];
     try{
       await esperarRecetas();
@@ -3288,7 +3336,7 @@ var opComi=1, opComiReceta=null;
           tabla('favorites').select('recipe_key,data').eq('user_id',yo),
           tabla('shopping_lists').select('items').eq('user_id',yo),
           tabla('user_inventory').select('items').eq('user_id',yo),
-          tabla('user_goals').select('kcal,goal').eq('user_id',yo),
+          tabla('user_goals').select('kcal,goal,diets,allergies').eq('user_id',yo),
           tabla('nutrition_monthly').select('mes').eq('user_id',yo).order('mes',{ascending:false})
         ]);
         res.forEach(function(r){if(r.error)throw r.error;});
@@ -3301,7 +3349,7 @@ var opComi=1, opComiReceta=null;
       if(t!==turno)return;
       cookHistory=limpiarTexto(log);
       meses=resumen;
-      if(metas)ponerMeta(typeof metas==='number'?metas:metas.kcal,metas.goal);
+      if(metas)ponerMeta(typeof metas==='number'?metas:metas.kcal,metas.goal,metas.diets,metas.allergies);
       wishlist=fav.map(aFavorita).filter(Boolean);
       favs={};fav.forEach(function(f){favs[f.recipe_key]=true;});
       if(lista){shopList=limpiarTexto(lista);listaGuardada=JSON.stringify(shopList);}else listaGuardada='[]';
@@ -3511,7 +3559,9 @@ var opComi=1, opComiReceta=null;
   document.querySelectorAll('.lang-btn').forEach(function(b){b.addEventListener('click',chipsTiempo);});
 
   // objetivos de Preferencias: en la cuenta (o en el dispositivo sin sesión)
-  function ponerMeta(kcal,goal){
+  function ponerMeta(kcal,goal,diets,allergies){
+    if(Array.isArray(diets)){prefs.diets=diets.slice();renderDietGrid();}
+    if(Array.isArray(allergies)){prefs.allergies=allergies.slice();renderAllergyGrid();}
     if(kcal>0){prefs.kcal=kcal;document.getElementById('pref-kcal').value=kcal;}
     if(goal){prefs.goal=goal;document.getElementById('pref-goal').value=goal;}
   }
@@ -3520,16 +3570,75 @@ var opComi=1, opComiReceta=null;
     if(!(kcal>0&&kcal<=20000))return;
     ponerMeta(kcal,goal);
     var yo=quien();
-    if(yo==='local'){escribir('op_meta',{kcal:kcal,goal:goal});return;}
+    if(yo==='local'){escribir('op_meta',{kcal:kcal,goal:goal,diets:prefs.diets,allergies:prefs.allergies});return;}
     if(listo!==yo)return;
-    tabla('user_goals').upsert({user_id:yo,kcal:kcal,goal:goal,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(function(r){if(r.error)fallo(r.error);});
+    tabla('user_goals').upsert({user_id:yo,kcal:kcal,goal:goal,diets:prefs.diets,allergies:prefs.allergies,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(function(r){if(r.error)fallo(r.error);});
   }
+  ['toggleDiet','toggleAllergy'].forEach(function(n){
+    var antes=window[n];
+    window[n]=function(){antes.apply(this,arguments);guardarMeta();};
+  });
   ['pref-kcal','pref-goal'].forEach(function(id){document.getElementById(id).addEventListener('change',guardarMeta);});
 
   var verCocina=window.renderCocina;
   window.renderCocina=function(){verCocina.apply(this,arguments);opCorazones();};
 
   opCargar();
+})();
+</script>
+<script>
+// Deslizar o usar las flechas para pasar de receta
+(function(){
+  var pagina=document.getElementById('page-detalle'),x0=null,y0=0,dx=0,eje=null,ocupado=false;
+  function puede(){return !!getNavContext()&&document.getElementById('instrucciones-section').style.display!=='block';}
+  function soltar(){pagina.classList.add('sale');pagina.style.transform='';pagina.style.opacity='';setTimeout(function(){pagina.classList.remove('sale');},180);}
+  function pasar(dir){
+    if(ocupado||!getNavContext())return;
+    ocupado=true;
+    pagina.classList.add('sale');pagina.style.transform='translateX('+(-dir*100)+'%)';pagina.style.opacity='0';
+    setTimeout(function(){
+      pagina.classList.remove('sale');
+      pagina.style.transform='translateX('+(dir*100)+'%)';
+      if(dir>0)navRecipeNext();else navRecipePrev();
+      void pagina.offsetWidth;
+      soltar();ocupado=false;
+    },170);
+  }
+  pagina.addEventListener('touchstart',function(e){
+    x0=null;
+    if(ocupado||e.touches.length!==1||!puede()||e.target.closest('input,select,textarea'))return;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;eje=null;
+  },{passive:true});
+  pagina.addEventListener('touchmove',function(e){
+    if(x0===null)return;
+    var ax=e.touches[0].clientX-x0,ay=e.touches[0].clientY-y0;
+    if(!eje&&(Math.abs(ax)>10||Math.abs(ay)>10))eje=Math.abs(ax)>Math.abs(ay)*1.4?'x':'y';
+    if(eje!=='x')return;
+    dx=ax;pagina.style.transform='translateX('+dx+'px)';pagina.style.opacity=String(1-Math.min(.5,Math.abs(dx)/600));
+  },{passive:true});
+  function fin(){
+    if(x0===null)return;
+    x0=null;
+    if(eje==='x'&&Math.abs(dx)>70)pasar(dx<0?1:-1);else if(eje==='x')soltar();
+  }
+  pagina.addEventListener('touchend',fin);
+  pagina.addEventListener('touchcancel',function(){x0=null;soltar();});
+
+  var base=window.renderLocalDetalle;
+  window.renderLocalDetalle=function(){
+    base.apply(this,arguments);
+    var ctx=getNavContext(),plato=pagina.querySelector('.det-plate');
+    if(!ctx||!plato)return;
+    var es=appLang==='es',caja=document.createElement('div');caja.className='plato-nav';
+    plato.parentNode.insertBefore(caja,plato);caja.appendChild(plato);
+    [['izq','‹',-1,es?'Receta anterior':'Previous recipe'],['der','›',1,es?'Receta siguiente':'Next recipe']].forEach(function(f){
+      var b=document.createElement('button');b.type='button';b.className='flecha '+f[0];b.textContent=f[1];b.setAttribute('aria-label',f[3]);
+      b.addEventListener('click',function(){pasar(f[2]);});caja.appendChild(b);
+    });
+    var pista=document.createElement('div');pista.className='desliza';
+    pista.textContent=(es?'Deslizá para ver otra receta · ':'Swipe for another recipe · ')+ctx.pos+'/'+ctx.total;
+    caja.parentNode.insertBefore(pista,caja.nextSibling);
+  };
 })();
 </script>
 </body>
