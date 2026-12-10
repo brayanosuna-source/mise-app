@@ -403,9 +403,11 @@ body{padding:0}
 #page-cocina:not(.active),#page-detalle:not(.active){display:none}
 #page-cocina .hero{background:none;border:none;padding:0;margin:0}
 #page-cocina .hero .hero-title{font-size:38px;max-width:9em}
-#page-cocina:not(.buscando) .hero .metrics,#page-cocina:not(.buscando) .filters,#page-cocina:not(.buscando) .inv-search{display:none}
+#page-cocina:not(.buscando) .hero .metrics,#page-cocina:not(.buscando) .filters select,#page-cocina:not(.buscando) .inv-search{display:none}
 #page-cocina:not(.buscando) .inv-search~*{display:none!important}
 #page-cocina .section-sep{display:none}
+#page-cocina:not(.buscando) .filters{padding:0 8px}
+#page-cocina.buscando .filters{margin-top:12px}
 #page-cocina .cards{grid-template-columns:1fr;gap:34px;margin-bottom:34px}
 #page-cocina .rcard{background:none;border:none;padding:0;overflow:visible;border-radius:0}
 .rcard .rc-body{margin:6px 0 16px;min-height:236px}
@@ -512,16 +514,6 @@ body{padding:0}
     <h1 class="hero-title" id="hero-title">¿Qué cocino hoy?</h1>
     <div class="metrics" id="metrics"></div>
   </div>
-  <div class="chips" id="cat-chips"></div>
-  <div style="position:relative;margin-bottom:.75rem">
-    <input class="inv-search" id="cocina-search" type="text"
-      placeholder="Buscar receta... (ej: panqueques, pollo, pasta)"
-      oninput="renderCocina()" autocomplete="off"
-      style="width:100%;padding:10px 16px 10px 40px;font-size:14px;border-radius:var(--radius-pill)"/>
-    <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none">🔍</span>
-    <button id="cocina-search-clear" onclick="clearCocinaSearch()"
-      style="display:none;position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:var(--text3)">✕</button>
-  </div>
   <div class="filters">
     <span class="fbadge active" id="filter-all" onclick="setFilter('all',this)">Todas</span>
     <span class="fbadge" id="filter-ok" onclick="setFilter('ok',this)">Listas para cocinar</span>
@@ -539,6 +531,16 @@ body{padding:0}
       <option value="highprot" data-key="nut_highprot">Alta proteína</option>
       <option value="lowcarb" data-key="nut_lowcarb">Bajo en carbos</option>
     </select>
+  </div>
+  <div class="chips" id="cat-chips"></div>
+  <div style="position:relative;margin-bottom:.75rem">
+    <input class="inv-search" id="cocina-search" type="text"
+      placeholder="Buscar receta... (ej: panqueques, pollo, pasta)"
+      oninput="renderCocina()" autocomplete="off"
+      style="width:100%;padding:10px 16px 10px 40px;font-size:14px;border-radius:var(--radius-pill)"/>
+    <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none">🔍</span>
+    <button id="cocina-search-clear" onclick="clearCocinaSearch()"
+      style="display:none;position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:var(--text3)">✕</button>
   </div>
   <div id="cocina-list"></div>
 </div>
@@ -1337,6 +1339,13 @@ function sortByRegion(list){
          list.filter(function(r){return r.region!==prefs.region&&r.region!=='all';}));
 }
 
+// Primero lo que se puede cocinar ya, después por cantidad que falta; a igualdad, lo local
+function opOrdenar(list){
+  function faltan(r){var st=calcStatus(r);return st.status==='ok'?0:Math.max(1,st.miss.length);}
+  return sortByRegion(list).map(function(r,i){return {r:r,i:i,n:faltan(r)};})
+    .sort(function(a,b){return a.n-b.n||a.i-b.i;}).map(function(x){return x.r;});
+}
+
 // ── NAVIGATION ────────────────────────────────────────────────────────────────
 function showPage(id,btn){
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
@@ -1446,21 +1455,14 @@ function renderCocina(){
   if(recFilter==='partial')list=list.filter(function(r){
     var st=calcStatus(r);return st.status==='partial'&&st.miss.length<=5;
   });
-  list=sortByRegion(list);
+  list=opOrdenar(list);
   var blocked=LOCAL_RECIPES.filter(function(r){return isAllergyBlocked(r)&&getAllergyAlts(r).length>0;});
   var apiWished=wishlist.filter(function(w){return w.isApi&&w.ings&&w.ings.length>0;});
   var el=document.getElementById('cocina-list');
   var html='';
 
   // ── LOCAL RECIPES ──
-  if(prefs.localFirst){
-    var local=list.filter(function(r){return r.region===prefs.region||r.region==='all';});
-    var otros=list.filter(function(r){return r.region!==prefs.region&&r.region!=='all';});
-    if(local.length)html+='<div class="section-sep"><span class="sep-label">'+REGION_FLAGS[prefs.region]+' '+REGION_LABELS[prefs.region]+'</span><div class="sep-line"></div></div><div class="cards">'+local.map(localCardHTML).join('')+'</div>';
-    if(otros.length)html+='<div class="section-sep" style="margin-top:1.5rem"><span class="sep-label">🌎 '+s('otras_recetas')+'</span><div class="sep-line"></div></div><div class="cards">'+otros.map(localCardHTML).join('')+'</div>';
-  } else {
-    if(list.length)html+='<div class="cards">'+list.map(localCardHTML).join('')+'</div>';
-  }
+  if(list.length)html+='<div class="cards">'+list.map(localCardHTML).join('')+'</div>';
 
   // ── WISHLIST API ──
   if(apiWished.length&&recFilter==='all'&&!window.opTiempo){
@@ -1477,7 +1479,7 @@ function renderCocina(){
   }
 
   // ── THEMEALDB DISCOVER ──
-  if(!window.opTiempo&&(recFilter==='all'||recFilter==='ok')){
+  if(!window.opTiempo&&recFilter==='all'){
     html+='<div class="section-sep" style="margin-top:1.5rem"><span class="sep-label">🌐 '+( appLang==='es'?'Descubrí nuevas recetas':'Discover new recipes')+'</span><div class="sep-line"></div></div>';
     if(cocinaApiMeals.length){
       html+='<div class="cards" id="cocina-api-cards">'+cocinaApiMeals.map(apiCocinaCardHTML).join('')+'</div>';
@@ -1493,7 +1495,9 @@ function renderCocina(){
       '</button></div>';
   }
 
-  if(!list.length&&!blocked.length&&!apiWished.length&&!cocinaApiMeals.length){
+  if(!list.length&&recFilter!=='all'){
+    html='<div class="empty">'+(recFilter==='ok'?(appLang==='es'?'Con tu inventario actual no hay recetas completas. Probá “Faltan pocos” o cargá más ingredientes.':'No recipes are complete with your inventory. Try “Almost” or add ingredients.'):s('no_recetas'))+'</div>';
+  } else if(!list.length&&!blocked.length&&!apiWished.length&&!cocinaApiMeals.length){
     if(searchQ){
       var allMatch=LOCAL_RECIPES.filter(function(r){
         var hay=(r.name+' '+r.desc+' '+r.cat+' '+(r.ings||[]).map(function(i){return getName(i.id);}).join(' ')).toLowerCase();
@@ -1606,7 +1610,9 @@ function openWithNavList(id){
     return st.status==='ok'||(st.status==='partial'&&st.miss.length<=5);
   });
   if(catF&&catF!=='all')list=list.filter(function(r){return r.cat===catF;});
-  list=sortByRegion(opPorTiempo(list));
+  if(recFilter==='ok')list=list.filter(function(r){return calcStatus(r).status==='ok';});
+  if(recFilter==='partial')list=list.filter(function(r){return calcStatus(r).status!=='ok';});
+  list=opOrdenar(opPorTiempo(list));
   var navList=list.map(function(r){return r.id;});
   if(navList.indexOf(id)<0)navList=[id].concat(navList);
   currentRecipeList=navList;
@@ -2817,7 +2823,7 @@ function renderAllRecipes(){
       return haystack.indexOf(searchQ)>=0;
     });
   }
-  list=sortByRegion(opPorTiempo(list));
+  list=opOrdenar(opPorTiempo(list));
   if(!list.length){
     document.getElementById('rall-cards').innerHTML='<div class="empty">'+(searchQ?appLang==='es'?'No se encontraron recetas para "'+searchQ+'"':'No recipes found for "'+searchQ+'"':appLang==='es'?'No hay recetas en esta categoría.':'No recipes in this category.')+'</div>';
     return;
