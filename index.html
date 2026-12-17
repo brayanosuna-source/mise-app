@@ -1104,6 +1104,240 @@ body.ck-full-on{overflow:hidden}
  const SUPABASE_URL = 'https://nonhmzhcyekgmbginazm.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_SjXd2rFXP1x2WWDg1rKDdw_IM38qQmQ';
   window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// ── Cola de cambios sin conexión ──
+// Si no hay internet, los cambios de inventario, lista de compras, favoritos y plan se guardan en el teléfono
+// y se envían a Supabase al volver la conexión (con fusión por producto para no pisar cambios hechos en otro dispositivo).
+(function(){
+  var c=window.supabaseClient;if(!c||c.__opCola)return;c.__opCola=true;
+  var KQ='op_cola_v1',KM='op_cola_map_v1';
+  var TABLAS={user_inventory:1,shopping_lists:1,favorites:1,meal_plan:1},BLOB={user_inventory:1,shopping_lists:1};
+  var orig=c.from.bind(c),bloqueo=false,errores=0;
+  function T(a,b){try{return (typeof es==='function'&&!es())?b:a;}catch(e){return a;}}
+  function jleer(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+  function jesc(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  function uid(){try{return (typeof usuarioActual!=='undefined'&&usuarioActual)?usuarioActual.id:null;}catch(e){return null;}}
+  function leerQ(){return jleer(KQ,[]);}
+  function guardarQ(q){jesc(KQ,q);pintar();}
+  function sig(){var n=jleer('op_cola_n',0)+1;jesc('op_cola_n',n);return n;}
+  function esRed(err){return !!err&&/fetch|network|load failed|timeout|ECONN|offline/i.test(String(err.message||err));}
+  function igual(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+  function sinRed(){return navigator.onLine===false;}
+
+  // base = último valor conocido en el servidor (para fusionar)
+  function baseK(t,u){return 'op_base_'+t+'_'+u;}
+  function setBase(t,u,items){if(u)jesc(baseK(t,u),items);}
+  function getBase(t,u){return u?jleer(baseK(t,u),null):null;}
+
+  function construir(t,op,args,steps){
+    var b=orig(t);b=b[op].apply(b,args);
+    steps.forEach(function(s){b=b[s[0]].apply(b,s[1]);});
+    return b;
+  }
+  function ok(data){return {data:data,error:null,status:200,queued:true};}
+
+  function idPasos(steps){for(var i=0;i<steps.length;i++){if(steps[i][0]==='eq'&&steps[i][1][0]==='id')return steps[i][1][1];}return null;}
+
+  function encolar(t,op,args,steps){
+    var q=leerQ(),u=uid(),quiereFila=steps.some(function(s){return s[0]==='single'||s[0]==='select';});
+    if(BLOB[t]&&op==='upsert'){
+      var e=q.find(function(x){return x.table===t&&x.op==='upsert'&&x.user===u;});
+      if(e){e.args=args;e.at=Date.now();}
+      else q.push({n:sig(),table:t,op:op,args:args,steps:steps,user:u,at:Date.now(),base:getBase(t,u)});
+      guardarQ(q);return ok(null);
+    }
+    if(t==='meal_plan'){
+      if(op==='insert'){
+        var n=sig(),tmp='off_'+n;
+        q.push({n:n,table:t,op:op,args:args,steps:[],user:u,at:Date.now(),tmp:tmp});
+        guardarQ(q);return ok(quiereFila?{id:tmp}:null);
+      }
+      var id=idPasos(steps);
+      if(typeof id==='string'&&id.indexOf('off_')===0){
+        var ins=q.find(function(x){return x.tmp===id;});
+        if(ins){
+          if(op==='delete'){q=q.filter(function(x){return x!==ins&&!(x.table===t&&idPasos(x.steps)===id);});}
+          else if(op==='update'){Object.assign(ins.args[0],args[0]);}
+          guardarQ(q);return ok(null);
+        }
+      }
+    }
+    q.push({n:sig(),table:t,op:op,args:args,steps:steps,user:u,at:Date.now()});
+    guardarQ(q);return ok(null);
+  }
+
+  async function ejecutar(t,op,args,steps){
+    var u=uid();
+    if(!u)return construir(t,op,args,steps);
+    if(sinRed()||leerQ().length){
+      var r0=encolar(t,op,args,steps);
+      if(!sinRed())sincronizar();
+      return r0;
+    }
+    try{
+      var r=await construir(t,op,args,steps);
+      if(r&&r.error&&esRed(r.error))return encolar(t,op,args,steps);
+      if(r&&!r.error&&BLOB[t]&&op==='upsert'&&args[0]&&args[0].items)setBase(t,u,args[0].items);
+      return r;
+    }catch(e){
+      if(esRed(e))return encolar(t,op,args,steps);
+      throw e;
+    }
+  }
+
+  function grabar(t,op,args){
+    var steps=[];
+    var p=new Proxy({},{get:function(_,k){
+      if(k==='then')return function(a,b){return ejecutar(t,op,args,steps).then(a,b);};
+      if(k==='catch')return function(b){return ejecutar(t,op,args,steps).catch(b);};
+      return function(){steps.push([k,[].slice.call(arguments)]);return p;};
+    }});
+    return p;
+  }
+  c.from=function(t){
+    var b=orig(t);
+    if(!TABLAS[t])return b;
+    return new Proxy(b,{get:function(o,k){
+      if(k==='insert'||k==='upsert'||k==='update'||k==='delete')return function(){return grabar(t,k,[].slice.call(arguments));};
+      var v=o[k];return typeof v==='function'?v.bind(o):v;
+    }});
+  };
+
+  // ── Fusión por producto ──
+  function indice(a){var m={};(a||[]).forEach(function(x){if(x&&x.id!=null)m[x.id]=x;});return m;}
+  function fusionar(B,L,S){
+    var b=indice(B),l=indice(L),s=indice(S),orden=[],vistos={};
+    (S||[]).concat(L||[]).forEach(function(x){if(x&&x.id!=null&&!vistos[x.id]){vistos[x.id]=1;orden.push(x.id);}});
+    var out=[];
+    orden.forEach(function(id){
+      var inB=id in b,inL=id in l,inS=id in s,r=null;
+      if(!inB){r=inL?l[id]:s[id];}
+      else if(!inL){if(inS&&!igual(s[id],b[id]))r=s[id];}
+      else if(!inS){if(!igual(l[id],b[id]))r=l[id];}
+      else if(igual(l[id],b[id]))r=s[id];
+      else if(igual(s[id],b[id]))r=l[id];
+      else{
+        r=Object.assign({},s[id],l[id]);
+        if(typeof b[id].qty==='number'&&typeof l[id].qty==='number'&&typeof s[id].qty==='number')
+          r.qty=Math.max(0,Math.round((s[id].qty+(l[id].qty-b[id].qty))*1000)/1000);
+      }
+      if(r)out.push(r);
+    });
+    return out;
+  }
+  function aplicarLocal(t,items){
+    try{
+      if(t==='user_inventory'&&typeof invState!=='undefined'){invState.splice(0,invState.length);items.forEach(function(x){invState.push(x);});
+        if(typeof renderInv==='function')renderInv();if(typeof renderCocina==='function')renderCocina();}
+      if(t==='shopping_lists'&&typeof shopList!=='undefined'){shopList.splice(0,shopList.length);items.forEach(function(x){shopList.push(x);});
+        if(typeof renderShop==='function')renderShop();}
+    }catch(e){console.error(e);}
+  }
+
+  // ── Envío ──
+  async function sincronizar(){
+    if(bloqueo||sinRed())return false;
+    var u=uid();if(!u)return false;
+    var q=leerQ();if(!q.length)return true;
+    bloqueo=true;pintar();
+    var mapa=jleer(KM,{}),enviados=0,fallos=0,corte=false;
+    try{
+      for(var i=0;i<q.length&&!corte;i++){
+        var e=q[i];
+        if(e.user!==u)continue;
+        var txt=JSON.stringify({a:e.args,s:e.steps});
+        Object.keys(mapa).forEach(function(k){txt=txt.split('"'+k+'"').join(JSON.stringify(mapa[k]));});
+        var pr=JSON.parse(txt),args=pr.a,steps=pr.s,r;
+        try{
+          if(BLOB[e.table]&&e.op==='upsert'){
+            var sel=await orig(e.table).select('items').eq('user_id',u).limit(1);
+            if(sel.error){if(esRed(sel.error)){corte=true;continue;}r={error:sel.error};}
+            else{
+              var S=sel.data&&sel.data[0]?sel.data[0].items:null,L=args[0].items,fin=L;
+              if(S&&e.base&&!igual(S,e.base))fin=fusionar(e.base,L,S);
+              var payload=Object.assign({},args[0],{items:fin,updated_at:new Date().toISOString()});
+              r=await orig(e.table).upsert(payload,args[1]);
+              if(!r.error){setBase(e.table,u,fin);if(!igual(fin,L))aplicarLocal(e.table,fin);}
+            }
+          }else{
+            var st=steps.slice();
+            if(e.tmp)st=[['select',['id']],['single',[]]];
+            r=await construir(e.table,e.op,args,st);
+            if(!r.error&&e.tmp&&r.data&&r.data.id!=null){mapa[e.tmp]=r.data.id;jesc(KM,mapa);
+              try{if(typeof window.opPlanReemplazarId==='function')window.opPlanReemplazarId(e.tmp,r.data.id);}catch(_){}}
+          }
+        }catch(ex){r={error:ex};}
+        if(r.error){
+          if(esRed(r.error)){corte=true;continue;}
+          console.error('cola',e.table,e.op,r.error);fallos++;e.__fuera=1;
+        }else{enviados++;e.__fuera=1;}
+      }
+    }finally{
+      q=leerQ().filter(function(x){return !q.some(function(y){return y.n===x.n&&y.__fuera;});});
+      guardarQ(q);bloqueo=false;pintar();
+    }
+    if(enviados&&!fallos&&typeof showToast==='function')showToast(T('✓ Cambios sincronizados','✓ Changes synced'));
+    if(fallos&&typeof showToast==='function')showToast(T('Algunos cambios no se pudieron aplicar.','Some changes could not be applied.'));
+    return !corte;
+  }
+
+  // ── Superposición: datos locales pendientes sobre lo cargado ──
+  window.opColaSuperponer=function(user,d){
+    leerQ().forEach(function(e){
+      if(e.user!==user)return;
+      if(e.table==='shopping_lists'&&e.op==='upsert')d.lista=e.args[0].items;
+      if(e.table==='user_inventory'&&e.op==='upsert')d.inv=e.args[0].items;
+      if(e.table==='favorites'){
+        d.fav=d.fav||[];
+        if(e.op==='upsert')(e.args[0]||[]).forEach(function(r){if(!d.fav.some(function(f){return f.recipe_key===r.recipe_key;}))d.fav.push({recipe_key:r.recipe_key,data:r.data||null});});
+        if(e.op==='delete'){e.steps.forEach(function(s){if(s[0]==='eq'&&s[1][0]==='recipe_key')d.fav=d.fav.filter(function(f){return f.recipe_key!==s[1][1];});});}
+      }
+    });
+    return d;
+  };
+  window.opColaPlan=function(user,filas){
+    var out=filas.slice();
+    leerQ().forEach(function(e){
+      if(e.user!==user||e.table!=='meal_plan')return;
+      var id=idPasos(e.steps);
+      if(e.op==='insert'){var a=e.args[0];out.push({id:e.tmp,plan_date:a.plan_date,slot:a.slot,recipe_id:a.recipe_id,portions:a.portions,done:false});}
+      if(e.op==='delete')out=out.filter(function(x){return String(x.id)!==String(id);});
+      if(e.op==='update')out.forEach(function(x){if(String(x.id)===String(id))Object.assign(x,e.args[0]);});
+    });
+    return out;
+  };
+  window.opColaGuardar=function(k,v){jesc(k,v);};
+  window.opColaLeer=function(k){return jleer(k,null);};
+  window.opColaSync=sincronizar;
+  window.opColaBase=setBase;
+  window.opColaPendientes=function(){return leerQ().length;};
+  window.opColaEsRed=esRed;
+  window.opColaSinRed=function(){pintar(true);};
+
+  // ── Indicador ──
+  var chip=null,forzado=false;
+  function css(){
+    var s=document.createElement('style');
+    s.textContent='.op-red{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:640;display:none;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#1A1A1A;color:#FBF7EC;font:700 12px sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:92vw;white-space:nowrap}.op-red.on{display:flex}.op-red i{width:8px;height:8px;border-radius:50%;background:#EF9F27;flex-shrink:0}.op-red.sync i{animation:opRedP 1s ease-in-out infinite}@keyframes opRedP{50%{opacity:.3}}';
+    document.head.appendChild(s);
+  }
+  function pintar(f){
+    if(f===true)forzado=true;
+    if(!document.body)return;
+    if(!chip){css();chip=document.createElement('div');chip.className='op-red';chip.setAttribute('role','status');document.body.appendChild(chip);}
+    var n=leerQ().length,off=sinRed()||forzado;
+    if(!off)forzado=false;
+    if(off){chip.className='op-red on';chip.innerHTML='<i></i>'+T('Sin conexión','Offline')+(n?' · '+n+' '+T(n===1?'cambio guardado':'cambios guardados',n===1?'change saved':'changes saved'):'');}
+    else if(n){chip.className='op-red on sync';chip.innerHTML='<i></i>'+T('Sincronizando ','Syncing ')+n+'…';}
+    else chip.className='op-red';
+  }
+  window.addEventListener('offline',function(){pintar();});
+  window.addEventListener('online',function(){forzado=false;pintar();setTimeout(sincronizar,800);});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){pintar();sincronizar();}});
+  setInterval(function(){if(leerQ().length&&!sinRed())sincronizar();pintar();},15000);
+  if(document.readyState!=='loading')pintar();else document.addEventListener('DOMContentLoaded',pintar);
+  setTimeout(sincronizar,1500);
+})();
+
   // Variables de estado de Auth
   let esModoRegistro = false;
   let usuarioActual = null;
@@ -1233,14 +1467,15 @@ window.supabaseClient.auth.onAuthStateChange(async (_event, session) => {
 async function cargarRecetasDesdeSupabase() {
     if (!window.supabaseClient) return;
     
-    const { data, error } = await window.supabaseClient
+    let { data, error } = await window.supabaseClient
       .from('recipes')
       .select('*');
 
     if (error) {
-      console.error('Error al cargar recetas de Supabase:', error.message);
-      return;
-    }
+      const cache = window.opColaEsRed && window.opColaEsRed(error) && window.opColaLeer ? window.opColaLeer('op_recetas_v1') : null;
+      if (!cache) { console.error('Error al cargar recetas de Supabase:', error.message); return; }
+      data = cache; if (window.opColaSinRed) window.opColaSinRed();
+    } else if (window.opColaGuardar && data && data.length) { window.opColaGuardar('op_recetas_v1', data); }
 
     if (data && data.length > 0) {
       window.LOCAL_RECIPES = prepararRecetas(data);
@@ -1249,7 +1484,7 @@ async function cargarRecetasDesdeSupabase() {
     }
   }
 
-  cargarRecetasDesdeSupabase();
+  setTimeout(cargarRecetasDesdeSupabase, 0);
   // LANGUAGE
   var appLang = 'es';
   var STRINGS = {
@@ -3319,8 +3554,12 @@ async function guardarInventarioSupabase() {
 }
 async function cargarRecetasSupabase() {
     try {
-        const { data, error } = await window.supabaseClient.from('recipes').select('*');
-        if (error) throw error;
+        let { data, error } = await window.supabaseClient.from('recipes').select('*');
+        if (error) {
+            const cache = window.opColaEsRed && window.opColaEsRed(error) && window.opColaLeer ? window.opColaLeer('op_recetas_v1') : null;
+            if (!cache) throw error;
+            data = cache; if (window.opColaSinRed) window.opColaSinRed();
+        } else if (window.opColaGuardar) { window.opColaGuardar('op_recetas_v1', data); }
         
         window.LOCAL_RECIPES = prepararRecetas(data || []);
         
@@ -4043,6 +4282,7 @@ var opComi=1, opComiReceta=null;
         log=leer('op_log',[]);fav=leer('op_fav',[]);lista=leer('op_shop',null);inv=null;metas=leer('op_meta',null);
       }else{
         var mes=hoy().slice(0,8)+'01';
+        if(window.opColaSync){try{await window.opColaSync();}catch(_){}}
         var res=await Promise.all([
           tabla('meal_log').select('*').eq('user_id',yo).gte('eaten_on',mes).order('created_at',{ascending:false}).limit(1000),
           tabla('favorites').select('recipe_key,data').eq('user_id',yo),
@@ -4051,12 +4291,22 @@ var opComi=1, opComiReceta=null;
           tabla('user_goals').select('kcal,goal,diets,allergies').eq('user_id',yo),
           tabla('nutrition_monthly').select('mes').eq('user_id',yo).order('mes',{ascending:false})
         ]);
-        res.forEach(function(r){if(r.error)throw r.error;});
-        log=res[0].data||[];fav=res[1].data||[];
-        lista=res[2].data&&res[2].data[0]?res[2].data[0].items:null;
-        inv=res[3].data&&res[3].data[0]?res[3].data[0].items:null;
-        metas=res[4].data&&res[4].data[0]?res[4].data[0]:null;
-        resumen=(res[5].data||[]).map(function(x){return String(x.mes).slice(0,7);});
+        var rerr=res.find(function(r){return r.error;}),snapK='op_snap_'+yo;
+        if(rerr){
+          var sn=window.opColaLeer&&window.opColaEsRed&&window.opColaEsRed(rerr.error)?window.opColaLeer(snapK):null;
+          if(!sn)throw rerr.error;
+          log=sn.log||[];fav=sn.fav||[];lista=sn.lista;inv=sn.inv;metas=sn.metas;resumen=sn.resumen||[];
+          if(window.opColaSinRed)window.opColaSinRed();
+        }else{
+          log=res[0].data||[];fav=res[1].data||[];
+          lista=res[2].data&&res[2].data[0]?res[2].data[0].items:null;
+          inv=res[3].data&&res[3].data[0]?res[3].data[0].items:null;
+          metas=res[4].data&&res[4].data[0]?res[4].data[0]:null;
+          resumen=(res[5].data||[]).map(function(x){return String(x.mes).slice(0,7);});
+          if(window.opColaGuardar){window.opColaGuardar(snapK,{log:log,fav:fav,lista:lista,inv:inv,metas:metas,resumen:resumen});
+            if(inv&&window.opColaBase)window.opColaBase('user_inventory',yo,inv);if(lista&&window.opColaBase)window.opColaBase('shopping_lists',yo,lista);}
+        }
+        if(window.opColaSuperponer){var ov=window.opColaSuperponer(yo,{lista:lista,inv:inv,fav:fav});lista=ov.lista;inv=ov.inv;fav=ov.fav;}
       }
       if(t!==turno)return;
       cookHistory=limpiarTexto(log);
@@ -4398,8 +4648,14 @@ var opComi=1, opComiReceta=null;
     }
     if(yo==='local'){items=leer('op_plan',[]);return;}
     items=[];
+    if(window.opColaSync){try{await window.opColaSync();}catch(_){}}
     var res=await tabla('meal_plan').select('id,plan_date,slot,recipe_id,portions,done').eq('user_id',yo).gte('plan_date',sumar(hoyTxt(),-60)).order('plan_date').limit(2000);
-    if(res.error){dueno=null;fallo(res.error);return;}
+    if(res.error){
+      var cp=window.opColaLeer&&window.opColaEsRed&&window.opColaEsRed(res.error)?window.opColaLeer('op_planc_'+yo):null;
+      if(!cp){dueno=null;fallo(res.error);return;}
+      res={data:cp};
+    }else if(window.opColaGuardar)window.opColaGuardar('op_planc_'+yo,res.data);
+    if(window.opColaPlan)res={data:window.opColaPlan(yo,res.data)};
     if(dueno!==clave)return;
     items=res.data.map(function(x){return {id:x.id,plan_date:String(x.plan_date).slice(0,10),slot:x.slot,recipe_id:Number(x.recipe_id),portions:Number(x.portions),done:!!x.done};});
   }
@@ -4774,6 +5030,7 @@ var opComi=1, opComiReceta=null;
   setInterval(function(){if(dueno!==null&&dueno!==quien()+'|'+modo){dueno=null;items=[];pintarSiActiva();}},1500);
   window.opPlanModo=function(m){modo=m;dueno=null;items=[];renderPlan();};
   window.opPlanGetModo=function(){return modo;};
+  window.opPlanReemplazarId=function(a,b){items.forEach(function(x){if(x.id===a)x.id=b;});};
   window.opPlanRecargar=function(){dueno=null;pintarSiActiva();};
   window.opModal=modal;window.opCampo=campo;window.opElegirReceta=elegir;
 
@@ -6619,5 +6876,5 @@ var opComi=1, opComiReceta=null;
   }catch(e){}
 })();
 </script>
-<script src="native.js"></script></body>
+</body>
 </html>
