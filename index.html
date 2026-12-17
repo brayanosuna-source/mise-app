@@ -651,6 +651,20 @@ body{padding:0}
 .ivs-cn{flex:1;font:600 15px sans-serif;color:var(--ink)}.ivs-cq{font:12px sans-serif;color:var(--text3)}
 .ivs-cta{display:block;width:100%;margin:10px 0 4px;padding:14px;border:0;border-radius:16px;background:var(--green);color:#fff;font:800 14px sans-serif;cursor:pointer}
 .op-pick-name{flex:1}.op-pick-tag{font:700 10px sans-serif;text-transform:uppercase;letter-spacing:.4px;border:1px solid var(--line2);border-radius:999px;padding:2px 8px;color:var(--text3);margin-right:8px;white-space:nowrap}.op-pick-tag.es{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+
+.ut-box{overflow:hidden}
+.ut-fila{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.ut-card{flex:0 0 92px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 10px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-family:sans-serif;opacity:0;transform:translateY(8px);animation:utIn .45s ease forwards;transition:transform .15s,border-color .15s,background .15s}
+.ut-card:active{transform:scale(.96)}
+.ut-card.sel{border-color:var(--ink);background:var(--soft)}
+.ut-ic{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:var(--soft);color:var(--ink)}
+.ut-card.tengo .ut-ic{background:var(--green-bg);color:var(--green)}
+.ut-n{font:700 12px/1.2 sans-serif;text-align:center}
+.ut-chk{font:700 10px sans-serif;color:var(--text3);text-transform:uppercase;letter-spacing:.4px}.ut-card.tengo .ut-chk{color:var(--green)}
+.ut-det{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:14px;background:var(--soft);font:13px/1.35 sans-serif;color:var(--ink);margin-bottom:6px}
+.ut-alt{color:var(--text2);font-size:12px}
+@keyframes utIn{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ut-card{animation:none;opacity:1;transform:none}}
 .fam-modo{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
 .fam-prop{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;background:var(--surface);color:var(--ink);font-family:sans-serif}
 .fam-prop-txt{font:600 14px sans-serif}
@@ -3022,7 +3036,7 @@ function renderWishlist(){
     '<div style="flex:1"><div class="wish-name">'+r.name+'</div><div class="wish-meta">'+r.cat+(r.nut&&r.porciones?' · '+Math.round(r.nut.kcal)+' kcal/p':'')+'</div></div>'+
     '<span class="pill '+pc+'">'+pt+'</span>'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
-    (isLocal&&missingCount>0?'<button class="btn" onclick="addWishMissing('+r.id+')">+'+s('nav_lista')+'</button>':'')+
+    (isLocal&&missingCount>0?'<button class="btn" onclick="addWishMissing('+r.id+')">+'+s('nav_lista')+'</button>':'')+(isLocal?'<button class="btn" onclick="opProgramar('+r.id+')">&#128197; '+(appLang==='es'?'Programar':'Schedule')+'</button>':'')+
     '<button class="btn coral" onclick="'+(r.isApi?'openApiDetalleFromWish(\''+r.id+'\')':'openLocalDetalle('+r.id+')')+'">'+s('ver_receta')+'</button>'+
     '<button class="btn" onclick="removeWish(\''+r.id+'\')">✕</button>'+
     '</div></div>';
@@ -5911,6 +5925,116 @@ var opComi=1, opComiReceta=null;
     if(!opciones(r).length)return;
     objetivo.parentNode.replaceChild(caja(r),objetivo);
     aplicar(r);
+  };
+})();
+</script>
+<script>
+// ── Utensilios recomendados según los pasos de la receta ──
+(function(){
+  function es(){return appLang==='es';}
+  function T(a,b){return es()?a:b;}
+  function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;}
+  function svg(d){return '<svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';}
+  var IC={
+    olla:svg('<path d="M8 20h32v14a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z"/><path d="M4 24h4M40 24h4M14 20v-3h20v3"/><path d="M20 12c0-2 2-2 2-4M27 12c0-2 2-2 2-4"/>'),
+    sarten:svg('<circle cx="21" cy="26" r="12"/><circle cx="21" cy="26" r="7"/><path d="M33 22l12-6"/>'),
+    horno:svg('<rect x="6" y="8" width="36" height="32" rx="4"/><path d="M6 17h36"/><rect x="12" y="22" width="24" height="12" rx="2"/><circle cx="12" cy="12.5" r="1"/><circle cx="18" cy="12.5" r="1"/>'),
+    molde:svg('<path d="M6 18h36l-3 18a3 3 0 0 1-3 2H12a3 3 0 0 1-3-2z"/><path d="M4 18h40"/><path d="M16 26h16"/>'),
+    licuadora:svg('<path d="M12 6h24l-3 24H15z"/><path d="M15 30h18v6H15z"/><path d="M12 6h24"/><path d="M18 42h12"/><path d="M18 14h12"/>'),
+    batidor:svg('<path d="M24 4v14"/><path d="M24 18c-9 4-9 20 0 24 9-4 9-20 0-24z"/><path d="M24 18c-3 6-3 18 0 24M24 18c3 6 3 18 0 24"/>'),
+    colador:svg('<path d="M6 18a18 18 0 0 0 36 0z"/><path d="M42 18h4M6 18H2"/><circle cx="16" cy="25" r="1"/><circle cx="24" cy="29" r="1"/><circle cx="32" cy="25" r="1"/><circle cx="24" cy="22" r="1"/>'),
+    rallador:svg('<path d="M14 6h20l6 36H8z"/><circle cx="20" cy="18" r="1.4"/><circle cx="28" cy="18" r="1.4"/><circle cx="24" cy="26" r="1.4"/><circle cx="17" cy="32" r="1.4"/><circle cx="31" cy="32" r="1.4"/>'),
+    rodillo:svg('<rect x="10" y="17" width="28" height="14" rx="5"/><path d="M10 24H3M38 24h7"/>'),
+    bowl:svg('<path d="M5 20h38a19 19 0 0 1-38 0z"/><path d="M14 40h20"/>'),
+    cuchillo:svg('<path d="M6 40L30 8c4 4 8 10 6 20-8 4-18 8-30 12z"/><path d="M36 28l6 6"/>'),
+    pisapure:svg('<path d="M24 4v18"/><path d="M12 24h24v4a12 12 0 0 1-24 0z"/><circle cx="19" cy="31" r="1"/><circle cx="29" cy="31" r="1"/><circle cx="24" cy="35" r="1"/>'),
+    termometro:svg('<path d="M20 6a4 4 0 0 1 8 0v22a8 8 0 1 1-8 0z"/><circle cx="24" cy="36" r="3"/><path d="M24 14v22"/>'),
+    parrilla:svg('<rect x="5" y="14" width="38" height="16" rx="3"/><path d="M12 14v16M20 14v16M28 14v16M36 14v16"/><path d="M12 36v6M36 36v6"/>'),
+    wok:svg('<path d="M4 20h40c0 12-8 20-20 20S4 32 4 20z"/><path d="M44 18l4-4"/><path d="M16 44h16"/>'),
+    vaporera:svg('<path d="M8 24h32v12a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"/><path d="M8 24a16 8 0 0 1 32 0"/><path d="M18 10c0-2 2-2 2-4M26 10c0-2 2-2 2-4"/>'),
+    mortero:svg('<path d="M8 22h32a14 14 0 0 1-32 0z"/><path d="M30 20L40 6"/><path d="M16 42h16"/>'),
+    waflera:svg('<rect x="6" y="14" width="36" height="22" rx="4"/><path d="M18 14v22M30 14v22M6 25h36"/>'),
+    cuchara:svg('<ellipse cx="14" cy="14" rx="7" ry="9" transform="rotate(-35 14 14)"/><path d="M19 20l22 22"/>')
+  };
+  function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function texto(r){
+    var t=(r.pasos||r.steps||[]).map(function(p){return (p.titulo||'')+' '+(p.instruccion||'');}).join(' . ');
+    return ' '+norm(t).replace(/tomate(s)? triturado(s)?|queso rallado|pan rallado|coco rallado|papas? hervid[ao]s?/g,' ')+' ';
+  }
+  function olla(n){return n<=2?'2 L':n<=4?'3–4 L':n<=6?'5 L':'8 L +';}
+  function sart(n){return n<=2?'20–24 cm':n<=4?'26–28 cm':'30 cm '+T('o dos tandas','or two batches');}
+  // regla: id, nombre, expresión, consejo(texto,porciones), alternativa
+  var REGLAS=[
+    ['olla',T('Olla','Pot'),/olla|cacerola|herv|cocin[ae]? .{0,20}(pasta|arroz|papas?)|cocer|caldo|sopa|guis|estof/,function(t,n){return T('Tamaño: ','Size: ')+olla(n);},T('Una cacerola honda también sirve.','A deep saucepan works too.')],
+    ['sarten',T('Sartén','Skillet'),/sarten|sofre|salte|dora[rn]?\b|dorar|plancha|freir|frei|freg|saltea/,function(t,n){return T('Diámetro: ','Diameter: ')+sart(n);},T('Antiadherente o de hierro.','Non-stick or cast iron.')],
+    ['wok','Wok',/\bwok\b/,function(){return T('Fuego bien fuerte.','High heat.');},T('Una sartén grande lo reemplaza.','A large skillet replaces it.')],
+    ['horno',T('Horno','Oven'),/horno|hornea|gratin|asar al horno/,function(t){var m=t.match(/(\d{3})\s*°?\s*c?/);var g=t.match(/(\d{3})\s*(°|grados)/);return g?T('Precalentá a ','Preheat to ')+g[1]+' °C':T('Precalentalo antes de usarlo.','Preheat first.');},T('Un horno eléctrico o anafe con tapa.','A toaster oven works.')],
+    ['molde',T('Molde o asadera','Baking tin'),/molde|asadera|fuente (para|de) horno|budinera/,function(){return T('Enmantecalo o usá papel manteca.','Grease or line with parchment.');},T('Una fuente de vidrio sirve.','A glass dish works.')],
+    ['licuadora',T('Licuadora o procesadora','Blender'),/licu|proces[aá]|tritur|pur[eé]e|batidora de mano|minipimer/,function(){return T('Procesá por pulsos para no recalentar.','Pulse to avoid overheating.');},T('Un minipimer o un tenedor con paciencia.','An immersion blender or a fork.')],
+    ['batidor',T('Batidor','Whisk'),/batir|bati |batí|batidor|varilla|montar|merengue|emulsion/,function(){return T('Manual alcanza; eléctrico, más rápido.','Manual is fine; electric is faster.');},T('Un tenedor sirve para poca cantidad.','A fork works for small amounts.')],
+    ['colador',T('Colador','Strainer'),/escurr|cola[rn]?\b|colador|colá/,function(){return T('De malla fina para caldos y salsas.','Fine mesh for stocks and sauces.');},T('Una tapa apoyada en la olla.','A lid held ajar.')],
+    ['rallador',T('Rallador','Grater'),/ralla/,function(){return T('Lado fino para citrus y queso duro.','Fine side for zest and hard cheese.');},T('Un cuchillo y paciencia.','A knife and patience.')],
+    ['rodillo',T('Palo de amasar','Rolling pin'),/rodillo|palo de amasar|estira/,function(){return T('Enharinalo para que no se pegue.','Flour it so it does not stick.');},T('Una botella lisa lo reemplaza.','A smooth bottle works.')],
+    ['pisapure',T('Pisapuré','Masher'),/pisa[rn]?\b|pisapure|machac/,function(){return T('Mientras estén calientes quedan mejor.','Easiest while still hot.');},T('Un tenedor grande.','A large fork.')],
+    ['termometro',T('Termómetro','Thermometer'),/termometro/,function(){return T('Mide el centro, sin tocar el hueso.','Measure the center, away from bone.');},T('Guiate por el color y el tiempo.','Use color and timing.')],
+    ['parrilla',T('Parrilla','Grill'),/parrilla|asador|brasas|carbon/,function(){return T('Dejá que las brasas queden blancas.','Wait until coals are ashy.');},T('Plancha o grill de sartén.','Griddle or grill pan.')],
+    ['vaporera',T('Vaporera','Steamer'),/vapor|vaporera/,function(){return T('El agua no debe tocar la comida.','Water must not touch the food.');},T('Un colador sobre una olla tapada.','A strainer over a covered pot.')],
+    ['waflera',T('Waflera','Waffle iron'),/waflera|wafflera/,function(){return T('Engrasala bien antes de cada tanda.','Grease before each batch.');},null],
+    ['mortero',T('Mortero','Mortar'),/mortero/,function(){return T('Majá primero lo duro y al final lo líquido.','Crush hard things first.');},T('Un bowl y el dorso de una cuchara.','A bowl and the back of a spoon.')],
+    ['bowl','Bowl',/bowl|mezcl|integr|uni[rs]\b|amas/,function(){return T('Uno grande para mezclar sin derramar.','A big one to mix without spilling.');},T('Una olla vacía también sirve.','Any large pot works.')],
+    ['cuchillo',T('Cuchillo y tabla','Knife & board'),/pica|cort[ae]|rebana|lamina|cubos|juliana|trozo/,function(){return T('Una tabla estable: apoyala sobre un paño húmedo.','Steady the board on a damp cloth.');},null],
+    ['cuchara',T('Cuchara de madera','Wooden spoon'),/revolv|remov|sofre|salse|espatula|cuchara/,function(){return T('No raya las ollas antiadherentes.','Safe for non-stick.');},null]
+  ];
+  var KEY='op_utensilios_tengo';
+  function tengo(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}}
+  function guardar(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+  window.opUtensilios=function(r){
+    var t=texto(r),n=currentPorciones||r.porciones||2,out=[];
+    REGLAS.forEach(function(g){
+      if(g[2].test(t))out.push({id:g[0],name:g[1],tip:g[3](t,n),alt:g[4]});
+    });
+    // evitar ruido: bowl/cuchillo/cuchara solo si hay algo más específico o la receta es larga
+    return out.slice(0,9);
+  };
+  function caja(r){
+    var us=window.opUtensilios(r);if(!us.length)return null;
+    var box=el('div','ing-box ut-box');
+    box.appendChild(el('div','ib-title',T('Qué vas a necesitar','What you will need')));
+    var fila=el('div','ut-fila');
+    var det=el('div','ut-det');
+    var mis=tengo();
+    function pintarDet(u){
+      det.textContent='';
+      if(!u){det.appendChild(el('span','perfil-nota',T('Tocá un utensilio para ver el consejo y marcar si lo tenés.','Tap a tool for a tip and to mark what you own.')));return;}
+      det.appendChild(el('b',null,u.name));det.appendChild(el('span',null,u.tip));
+      if(!mis[u.id]&&u.alt)det.appendChild(el('span','ut-alt','↪ '+u.alt));
+    }
+    var sel=null;
+    us.forEach(function(u,ix){
+      var b=el('button','ut-card'+(mis[u.id]?' tengo':''));b.type='button';b.style.animationDelay=(ix*60)+'ms';
+      b.setAttribute('aria-label',u.name);
+      var ic=el('span','ut-ic');ic.innerHTML=IC[u.id]||IC.cuchara;b.appendChild(ic);
+      b.appendChild(el('span','ut-n',u.name));
+      var chk=el('span','ut-chk',mis[u.id]?'✓ '+T('Lo tengo','Have it'):T('Tocá','Tap'));b.appendChild(chk);
+      b.addEventListener('click',function(){
+        if(sel===u.id){mis[u.id]=!mis[u.id];guardar(mis);b.classList.toggle('tengo',!!mis[u.id]);chk.textContent=mis[u.id]?'✓ '+T('Lo tengo','Have it'):T('Tocá','Tap');}
+        sel=u.id;
+        fila.querySelectorAll('.ut-card').forEach(function(c){c.classList.remove('sel');});b.classList.add('sel');pintarDet(u);
+      });
+      fila.appendChild(b);
+    });
+    box.appendChild(fila);
+    box.appendChild(det);pintarDet(null);
+    box.appendChild(el('div','perfil-nota',T('Tocá una vez para ver el consejo y otra para marcar que lo tenés.','Tap once for a tip, again to mark as owned.')));
+    return box;
+  }
+  var prev=window.renderLocalDetalle;
+  window.renderLocalDetalle=function(){
+    prev.apply(this,arguments);
+    var r=(window.LOCAL_RECIPES||[]).find(function(x){return x.id===currentRecipeId;});if(!r)return;
+    var base=document.querySelector('#detalle-content .ing-box');if(!base)return;
+    var c=caja(r);if(!c)return;
+    base.parentNode.insertBefore(c,base.nextSibling);
   };
 })();
 </script>
