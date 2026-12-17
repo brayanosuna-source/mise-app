@@ -1748,10 +1748,10 @@ async function refreshCocinaApiMeals(){
   renderCocina();
 }
 
-function localCardHTML(r){
+function localCardHTML(r,clk,badge){
   var st=calcStatus(r),es=appLang==='es',n=st.miss.length;
-  var cabeza='<div class="rc-foot"><div><span class="rc-cat">'+r.cat+'</span><div class="card-name">'+r.name+'</div>';
-  return '<div class="card rcard" onclick="openWithNavList('+r.id+')">'+
+  var cabeza='<div class="rc-foot"><div><span class="rc-cat">'+r.cat+'</span>'+(badge||'')+'<div class="card-name">'+r.name+'</div>';
+  return '<div class="card rcard" onclick="'+(clk||'openWithNavList('+r.id+')')+'">'+
     '<div class="rc-body"><div class="rc-stats">'+
     '<div><span>'+(es?'Tiempo':'Time')+'</span><b>'+opTiempoTxt(r.tiempo_min)+'</b></div>'+
     '<div><span>'+(es?'Porciones':'Servings')+'</span><b>'+r.porciones+'</b></div>'+
@@ -3000,22 +3000,13 @@ function renderAllRecipes(){
     document.getElementById('rall-cards').innerHTML='<div class="empty">'+(searchQ?appLang==='es'?'No se encontraron recetas para "'+searchQ+'"':'No recipes found for "'+searchQ+'"':appLang==='es'?'No hay recetas en esta categoría.':'No recipes in this category.')+'</div>';
     return;
   }
+  window.opExplorarIds=list.map(function(r){return r.id;});
   document.getElementById('rall-cards').innerHTML=list.map(function(r){
-    var st=calcStatus(r);var blocked=isAllergyBlocked(r);
-    var pc=blocked?'p-allergy':st.status==='ok'?'p-green':st.status==='partial'?'p-amber':'p-red';
-    var pt=blocked?s('con_alternativa'):st.status==='ok'?s('filter_ok'):st.status==='partial'?s('filter_partial'):s('sin_stock');
-    var inWish=!!wishlist.find(function(w){return w.id===r.id;});
-    return '<div class="card">'+
-    '<div class="card-top"><div class="card-name">'+r.name+'</div>'+
-    '<button class="like-btn '+(inWish?'liked':'')+'" onclick="toggleLocalWish('+r.id+')">'+( inWish?'♥':'♡')+'</button></div>'+
-    '<div class="card-meta"><span class="pill '+pc+'">'+pt+'</span>'+(r.region!=='all'?'<span class="p-region">'+REGION_FLAGS[r.region]+'</span>':'')+'</div>'+
-    '<div class="card-desc">'+r.desc+'</div>'+
-    '<div class="nut-mini"><span class="nm">'+opTiempoTxt(r.tiempo_min)+'<span>tiempo</span></span><span class="nm">'+Math.round(r.nut.kcal)+'<span>kcal/p</span></span><span class="nm">'+Math.round(r.nut.prot)+'g<span>prot/p</span></span></div>'+
-    '<button class="btn" style="width:100%;margin-bottom:6px" onclick="opALista('+r.id+')">'+(appLang==='es'?'Agregar ingredientes a la lista':'Add ingredients to list')+'</button>'+
-    '<button class="btn" style="width:100%;margin-bottom:6px" onclick="opProgramar('+r.id+')">📅 '+(appLang==='es'?'Programar en el calendario':'Schedule on the calendar')+'</button>'+
-    '<button class="btn dark" style="width:100%;margin-top:4px" onclick="openLocalDetalle('+r.id+')">'+s('ver_receta')+'</button></div>';
+    var bloq=isAllergyBlocked(r)?' <span class="pill p-allergy">'+s('con_alternativa')+'</span>':'';
+    return localCardHTML(r,'opAbrirExplorar('+r.id+')',bloq);
   }).join('');
 }
+function opAbrirExplorar(id){openLocalDetalle(id,(window.opExplorarIds||[id]).slice());}
 
 function toggleLocalWish(id){
   var r=LOCAL_RECIPES.find(function(x){return x.id===id;});
