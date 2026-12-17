@@ -1085,7 +1085,7 @@ body.ck-full-on{overflow:hidden}
       </div>
       <div>
         <label style="font-size:12px; font-weight:bold; color:var(--ink);">Contraseña</label>
-        <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box; margin-top:4px;">
+        <input type="password" id="auth-password" required minlength="8" placeholder="••••••••" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box; margin-top:4px;">
       </div>
       
       <p id="auth-error" style="color:red; font-size:12px; margin:0; display:none;"></p>
@@ -1386,7 +1386,7 @@ body.ck-full-on{overflow:hidden}
         cerrarAuthModal();
       }
     } catch (err) {
-      errorEl.innerText = err.message || 'Error en la autenticación';
+      errorEl.innerText = (window.traducirAuthError ? window.traducirAuthError(err.message) : (err.message || 'Error en la autenticación'));
       errorEl.style.display = 'block';
     }
   }
@@ -6874,6 +6874,84 @@ var opComi=1, opComiReceta=null;
       Object.keys(CK.t).forEach(function(k){var t=CK.t[k];if(t.estado==='run'&&restante(t)<=0){t.estado='done';t.resto=0;}});
     }else if(g)localStorage.removeItem(KEY);
   }catch(e){}
+})();
+</script>
+<script>
+// Inicio de sesión con Google + mensajes de contraseña claros
+(function(){
+  var NATIVO=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+  var RETORNO_APP='com.opcocina.app://auth-callback';
+  function T(a,b){try{return (typeof es==='function'&&!es())?b:a;}catch(e){return a;}}
+  window.traducirAuthError=function(m){
+    m=String(m||'');
+    var R=[[/at least (\d+) characters/i,function(x){return T('La contraseña debe tener al menos '+x[1]+' caracteres.','Password must be at least '+x[1]+' characters.');}],
+      [/at least one character of each/i,function(){return T('La contraseña debe incluir letras y números.','Password must include letters and numbers.');}],
+      [/weak|easy to guess|pwned|leaked/i,function(){return T('Esa contraseña es muy débil. Usa 8 o más caracteres con letras y números.','That password is too weak. Use 8+ characters with letters and numbers.');}],
+      [/invalid login credentials/i,function(){return T('Correo o contraseña incorrectos.','Wrong email or password.');}],
+      [/already registered|already been registered/i,function(){return T('Ya existe una cuenta con ese correo.','An account with that email already exists.');}],
+      [/email not confirmed/i,function(){return T('Confirma tu correo antes de entrar (revisa tu bandeja).','Confirm your email before signing in.');}],
+      [/rate limit|too many/i,function(){return T('Demasiados intentos. Espera un momento y vuelve a probar.','Too many attempts. Wait a moment and try again.');}],
+      [/fetch|network/i,function(){return T('No hay conexión. Revisa tu internet.','No connection. Check your internet.');}]];
+    for(var i=0;i<R.length;i++){var x=R[i][0].exec(m);if(x)return R[i][1](x);}
+    return m||T('Error en la autenticación','Authentication error');
+  };
+  async function entrarConGoogle(btn){
+    var err=document.getElementById('auth-error');
+    function mal(t){if(err){err.innerText=t;err.style.display='block';}}
+    try{
+      if(btn)btn.disabled=true;
+      var opts=NATIVO?{redirectTo:RETORNO_APP,skipBrowserRedirect:true}:{redirectTo:location.origin+location.pathname};
+      var r=await window.supabaseClient.auth.signInWithOAuth({provider:'google',options:opts});
+      if(r.error)throw r.error;
+      if(NATIVO&&r.data&&r.data.url){
+        var B=window.Capacitor.Plugins&&window.Capacitor.Plugins.Browser;
+        if(B)await B.open({url:r.data.url});else window.open(r.data.url,'_system');
+      }
+    }catch(e){mal(/provider is not enabled|unsupported provider/i.test(String(e.message))?T('El inicio con Google aún no está activado.','Google sign-in is not enabled yet.'):window.traducirAuthError(e.message));}
+    finally{if(btn)btn.disabled=false;}
+  }
+  // Retorno desde el navegador (app nativa): llegan los tokens en la dirección com.opcocina.app://auth-callback#access_token=...
+  if(NATIVO){
+    var A=window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+    if(A&&A.addListener)A.addListener('appUrlOpen',async function(ev){
+      try{
+        var u=String(ev.url||'');if(u.indexOf('auth-callback')<0)return;
+        var h=new URLSearchParams((u.split('#')[1]||u.split('?')[1]||''));
+        var at=h.get('access_token'),rt=h.get('refresh_token');
+        var B=window.Capacitor.Plugins.Browser;if(B&&B.close)try{await B.close();}catch(_){}
+        if(at&&rt){
+          var r=await window.supabaseClient.auth.setSession({access_token:at,refresh_token:rt});
+          if(r.error)throw r.error;
+          if(typeof cerrarAuthModal==='function')cerrarAuthModal();
+        }else if(h.get('error_description')){showToast&&showToast(window.traducirAuthError(h.get('error_description')));}
+      }catch(e){console.error(e);if(typeof showToast==='function')showToast(window.traducirAuthError(e.message));}
+    });
+  }
+  function montar(){
+    var form=document.getElementById('auth-form');
+    if(!form||document.getElementById('auth-google'))return;
+    var pw=document.getElementById('auth-password');
+    if(pw){pw.setAttribute('minlength','8');pw.setAttribute('autocomplete','current-password');
+      var nota=document.createElement('p');nota.id='auth-pw-nota';nota.style.cssText='margin:4px 0 0;font-size:11px;opacity:.7';
+      nota.textContent=T('Mínimo 8 caracteres, con letras y números.','At least 8 characters, with letters and numbers.');
+      pw.parentNode.appendChild(nota);}
+    var sep=document.createElement('div');sep.style.cssText='display:flex;align-items:center;gap:10px;margin:14px 0 2px;font-size:12px;opacity:.6;color:var(--ink)';
+    sep.innerHTML='<span style="flex:1;height:1px;background:currentColor;opacity:.3"></span>'+T('o','or')+'<span style="flex:1;height:1px;background:currentColor;opacity:.3"></span>';
+    var b=document.createElement('button');b.type='button';b.id='auth-google';
+    b.style.cssText='display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px;border-radius:8px;border:1px solid #dadce0;background:#fff;color:#3c4043;font:600 14px sans-serif;cursor:pointer;margin-top:10px';
+    b.innerHTML='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>'+T('Continuar con Google','Continue with Google')+'</span>';
+    b.onclick=function(){entrarConGoogle(b);};
+    form.appendChild(sep);form.appendChild(b);
+    var leg=document.createElement('p');leg.id='auth-legal';leg.style.cssText='margin:12px 0 0;font-size:11px;line-height:1.5;opacity:.7;text-align:center';
+    leg.innerHTML=T('Al continuar aceptas las <a href="condiciones.html" target="_blank" rel="noopener" style="color:inherit">Condiciones</a> y la <a href="privacidad.html" target="_blank" rel="noopener" style="color:inherit">Política de privacidad</a>.','By continuing you accept the <a href="condiciones.html" target="_blank" rel="noopener" style="color:inherit">Terms</a> and the <a href="privacidad.html" target="_blank" rel="noopener" style="color:inherit">Privacy Policy</a>.');
+    form.appendChild(leg);
+  }
+  var obs=new MutationObserver(montar);
+  function iniciar(){montar();var m=document.getElementById('auth-form');if(m)obs.observe(m.parentNode.parentNode,{childList:true,subtree:false});}
+  if(document.readyState!=='loading')iniciar();else document.addEventListener('DOMContentLoaded',iniciar);
+  // el texto del campo cambia entre entrar y registrarse
+  var _t=window.toggleAuthMode;
+  window.toggleAuthMode=function(e){if(_t)_t(e);var p=document.getElementById('auth-password');if(p)p.setAttribute('autocomplete',(document.getElementById('auth-title')||{}).innerText==='Crear Cuenta'?'new-password':'current-password');};
 })();
 </script>
 </body>
