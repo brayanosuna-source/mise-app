@@ -650,6 +650,7 @@ body{padding:0}
 .ivs-check.on{background:var(--green);border-color:var(--green)}
 .ivs-cn{flex:1;font:600 15px sans-serif;color:var(--ink)}.ivs-cq{font:12px sans-serif;color:var(--text3)}
 .ivs-cta{display:block;width:100%;margin:10px 0 4px;padding:14px;border:0;border-radius:16px;background:var(--green);color:#fff;font:800 14px sans-serif;cursor:pointer}
+.op-pick-name{flex:1}.op-pick-tag{font:700 10px sans-serif;text-transform:uppercase;letter-spacing:.4px;border:1px solid var(--line2);border-radius:999px;padding:2px 8px;color:var(--text3);margin-right:8px;white-space:nowrap}.op-pick-tag.es{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .fam-modo{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
 .fam-prop{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;background:var(--surface);color:var(--ink);font-family:sans-serif}
 .fam-prop-txt{font:600 14px sans-serif}
@@ -1133,6 +1134,7 @@ window.supabaseClient.auth.onAuthStateChange(async (_event, session) => {
       var r=limpiarTexto(x),all=r.ings||[];
       r.ings=all.filter(function(i){return !i.rec;});
       r.recs=all.filter(function(i){return i.rec;});
+      r.cats=(Array.isArray(r.cats)&&r.cats.length)?r.cats:[r.cat];
       return r;
     });
   }
@@ -1677,7 +1679,7 @@ function renderCocina(){
     if(st.status==='partial'&&st.miss.length<=5)return true;
     return false;
   });
-  if(catF!=='all')list=list.filter(function(r){return r.cat===catF;});
+  if(catF!=='all')list=list.filter(function(r){return (r.cats||[r.cat]).indexOf(catF)>=0;});
   list=opPorTiempo(list);
   if(nutF==='lowcal')list=list.filter(function(r){return r.nut.kcal<300;});
   if(nutF==='highprot')list=list.filter(function(r){return r.nut.prot>20;});
@@ -1809,6 +1811,7 @@ async function refreshCocinaApiMeals(){
 }
 
 function localCardHTML(r,clk,badge){
+  if(typeof clk!=='string')clk=null;if(typeof badge!=='string')badge='';
   var st=calcStatus(r),es=appLang==='es',n=st.miss.length;
   var cabeza='<div class="rc-foot"><div><span class="rc-cat">'+r.cat+'</span>'+(badge||'')+'<div class="card-name">'+r.name+'</div>';
   return '<div class="card rcard" onclick="'+(clk||'openWithNavList('+r.id+')')+'">'+
@@ -1841,7 +1844,7 @@ function openWithNavList(id){
     var st=calcStatus(r);
     return st.status==='ok'||(st.status==='partial'&&st.miss.length<=5);
   });
-  if(catF&&catF!=='all')list=list.filter(function(r){return r.cat===catF;});
+  if(catF&&catF!=='all')list=list.filter(function(r){return (r.cats||[r.cat]).indexOf(catF)>=0;});
   if(recFilter==='ok')list=list.filter(function(r){return calcStatus(r).status==='ok';});
   if(recFilter==='partial')list=list.filter(function(r){return calcStatus(r).status!=='ok';});
   list=opOrdenar(opPorTiempo(list));
@@ -1946,7 +1949,7 @@ function renderLocalDetalle(){
     '<div class="detalle-grid"><div>'+
     plateHTML(r,'det-plate')+
     '<div class="det-title">'+r.name+'</div>'+
-    '<div class="det-meta"><span class="pill p-coral">'+r.cat+'</span>'+(r.region!=='all'?'<span class="p-region">'+REGION_FLAGS[r.region]+' '+REGION_LABELS[r.region]+'</span>':'')+'</div>'+
+    '<div class="det-meta"><span class="pill p-coral">'+(r.cats||[r.cat]).join(' · ')+'</span>'+(r.region!=='all'?'<span class="p-region">'+REGION_FLAGS[r.region]+' '+REGION_LABELS[r.region]+'</span>':'')+'</div>'+
     '<div class="det-desc">'+r.desc+'</div>'+
     '<div class="porciones-box"><div class="pb-label">'+s('para_cuantos')+'</div><div class="pb-row">'+
     '<button class="pb-btn" onclick="cambiarPorciones(-1)" '+(currentPorciones<=1?'disabled':'')+'>−</button>'+
@@ -3048,7 +3051,7 @@ function renderAllRecipes(){
   var clearBtn=document.getElementById('rall-search-clear');
   if(clearBtn)clearBtn.style.display=searchQ?'block':'none';
   var list=LOCAL_RECIPES;
-  if(catF!=='all')list=list.filter(function(r){return r.cat===catF;});
+  if(catF!=='all')list=list.filter(function(r){return (r.cats||[r.cat]).indexOf(catF)>=0;});
   if(searchQ){
     list=list.filter(function(r){
       var haystack=(r.name+' '+r.desc+' '+r.cat+' '+(r.ings||[]).map(function(i){return getName(i.id);}).join(' ')).toLowerCase();
@@ -4418,19 +4421,22 @@ var opComi=1, opComiReceta=null;
   function elegir(f,slot,cb){
     var m=modal(slotTxt(slot)+' · '+fechaLarga(f));
     var q=el('input','op-input');q.type='search';q.placeholder=es()?'Buscar receta…':'Search recipe…';
-    var solo=true;
-    var chk=el('button','tchip active',es()?'Solo '+slotTxt(slot).toLowerCase():'Only '+slotTxt(slot).toLowerCase());chk.type='button';
+    var solo=false;
+    var chk=el('button','tchip',es()?'Solo '+slotTxt(slot).toLowerCase():'Only '+slotTxt(slot).toLowerCase());chk.type='button';
     var lista=el('div','op-pick-list');
     function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
     function pintar(){
       lista.innerHTML='';
       var t=norm(q.value);
-      var rs=(window.LOCAL_RECIPES||[]).filter(function(r){return (!solo||r.cat===slot)&&(!t||norm(r.name).indexOf(t)>=0);});
-      rs=(typeof opOrdenar==='function'?opOrdenar(rs):rs).slice(0,40);
+      var rs=(window.LOCAL_RECIPES||[]).filter(function(r){return (!solo||(r.cats||[r.cat]).indexOf(slot)>=0)&&(!t||norm(r.name).indexOf(t)>=0);});
+      rs=(typeof opOrdenar==='function'?opOrdenar(rs):rs);
+      if(!solo){var ya=function(r){return (r.cats||[r.cat]).indexOf(slot)>=0;};rs=rs.filter(ya).concat(rs.filter(function(r){return !ya(r);}));}
+      rs=rs.slice(0,60);
       if(!rs.length)lista.appendChild(el('div','op-empty',es()?'Sin resultados':'No results'));
       rs.forEach(function(r){
         var b=el('button','op-pick');b.type='button';
         b.appendChild(el('span','op-pick-name',r.name));
+        b.appendChild(el('span','op-pick-tag'+((r.cats||[r.cat]).indexOf(slot)>=0?' es':''),(r.cats&&r.cats.length>1&&r.cats.indexOf(slot)>=0)?(es()?'Versátil':'Versatile'):r.cat));
         b.appendChild(el('span','op-pick-kcal',Math.round(r.nut.kcal)+' kcal'));
         b.addEventListener('click',function(){m.cerrar();if(cb)cb(r);else agregar(f,slot,r.id,1);});
         lista.appendChild(b);
