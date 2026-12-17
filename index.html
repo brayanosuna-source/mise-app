@@ -554,6 +554,10 @@ body{padding:0}
 .com-ok{color:var(--green)}.com-falta{color:var(--text3)}
 .com-timer{font-size:12px;color:var(--text3)}
 
+.plan-day.pasado{opacity:.5}
+.plan-recordatorio{background:var(--amber-bg);color:var(--amber-ink);border-radius:14px;padding:12px;margin:10px 0;font:13px sans-serif;display:flex;flex-direction:column;gap:8px}
+.plan-recordatorio .btn{align-self:flex-start}
+
 .com-filtros{margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
 .com-chips{display:flex;flex-wrap:wrap;gap:6px}
 .com-pref{font:12px sans-serif;color:var(--text3)}
@@ -695,6 +699,7 @@ body{padding:0}
   <div class="sec-title" id="plan-title">Planificador de comidas</div>
   <div class="sec-sub" id="plan-sub"></div>
   <div id="plan-ctl" class="plan-ctl"></div>
+  <div id="plan-aviso"></div>
   <div id="plan-grid"></div>
   <div id="plan-day" class="plan-box"></div>
   <div id="plan-ings" class="plan-box"></div>
@@ -2948,6 +2953,7 @@ function renderAllRecipes(){
     '<div class="card-desc">'+r.desc+'</div>'+
     '<div class="nut-mini"><span class="nm">'+opTiempoTxt(r.tiempo_min)+'<span>tiempo</span></span><span class="nm">'+Math.round(r.nut.kcal)+'<span>kcal/p</span></span><span class="nm">'+Math.round(r.nut.prot)+'g<span>prot/p</span></span></div>'+
     '<button class="btn" style="width:100%;margin-bottom:6px" onclick="opALista('+r.id+')">'+(appLang==='es'?'Agregar ingredientes a la lista':'Add ingredients to list')+'</button>'+
+    '<button class="btn" style="width:100%;margin-bottom:6px" onclick="opProgramar('+r.id+')">📅 '+(appLang==='es'?'Programar en el calendario':'Schedule on the calendar')+'</button>'+
     '<button class="btn dark" style="width:100%;margin-top:4px" onclick="openLocalDetalle('+r.id+')">'+s('ver_receta')+'</button></div>';
   }).join('');
 }
@@ -4190,6 +4196,39 @@ var opComi=1, opComiReceta=null;
   }
   function campo(lbl,nodo){var f=el('label','op-field');f.appendChild(el('span','op-field-lbl',lbl));f.appendChild(nodo);return f;}
 
+  function faltantesDe(r,porciones){
+    var f=(Number(porciones)||1)/r.porciones,out=[];
+    r.ings.forEach(function(i){
+      if(i.rec)return;
+      var falta=Math.ceil(i.qty*f-getQty(i.id));
+      if(falta>0)out.push({id:i.id,unit:i.unit,falta:falta,avail:getQty(i.id)});
+    });
+    return out;
+  }
+  function agregarALista(faltan){
+    var n=0;
+    faltan.forEach(function(m){
+      var nombre=getName(m.id);
+      if(shopList.some(function(x){return !x.checked&&x.name.toLowerCase()===nombre.toLowerCase();}))return;
+      accumulateShopItem(nombre,m.falta,m.unit,m.id);n++;
+    });
+    renderShop();
+    showToast(n?n+' '+s('ing_agregados'):(es()?'Ya estaban en tu lista':'Already on your list'));
+  }
+  // Pregunta si querés pasar a la lista de compras lo que falta en el inventario
+  function ofrecerLista(r,faltan,fecha){
+    var m=modal(es()?'Te faltan ingredientes':'Missing ingredients');
+    m.caja.appendChild(el('div','plan-note',(es()?'Para ':'For ')+r.name+(es()?' (el ':' (on ')+fecha.slice(8,10)+'/'+fecha.slice(5,7)+') '+(es()?'no tenés en tu inventario:':'you do not have in stock:')));
+    var ul=el('div','plan-ings');
+    faltan.forEach(function(n){var f=el('div','plan-ing');f.appendChild(el('span',null,getName(n.id)));f.appendChild(el('b',null,n.falta+(n.unit||'')));ul.appendChild(f);});
+    m.caja.appendChild(ul);
+    var si=el('button','btn coral full',es()?'Agregar a la lista de compras':'Add to shopping list');si.type='button';
+    si.addEventListener('click',function(){agregarALista(faltan);m.cerrar();});
+    var no=el('button','btn full',es()?'Más tarde (te lo recuerdo antes de la fecha)':'Later (I will remind you before the date)');no.type='button';
+    no.style.marginTop='8px';no.addEventListener('click',m.cerrar);
+    m.caja.appendChild(si);m.caja.appendChild(no);
+  }
+
   // Programar una receta en una fecha
   window.opProgramar=function(id){
     var r=receta(id);if(!r)return;
@@ -4207,9 +4246,11 @@ var opComi=1, opComiReceta=null;
       ok.disabled=true;
       await cargar();
       await agregar(fecha.value,slot.value,r.id,p);
-      sel=fecha.value;ancla=fecha.value;
+      sel=fecha.value;
       m.cerrar();
       showToast((es()?'Programada para el ':'Scheduled for ')+fecha.value.slice(8,10)+'/'+fecha.value.slice(5,7));
+      var faltan=faltantesDe(r,p);
+      if(faltan.length)setTimeout(function(){ofrecerLista(r,faltan,fecha.value);},400);
     });
     m.caja.appendChild(ok);
   };
@@ -4247,7 +4288,7 @@ var opComi=1, opComiReceta=null;
     return dias[d.getDay()]+' '+d.getDate()+' '+(es()?MESES_ES:MESES_EN)[d.getMonth()];
   }
   function rango(){
-    if(vista==='semana'){var ini=lunes(ancla);return {ini:ini,fin:sumar(ini,6)};}
+    if(vista==='semana'){return {ini:ancla,fin:sumar(ancla,6)};}
     var d=parse(ancla);var p=new Date(d.getFullYear(),d.getMonth(),1),u=new Date(d.getFullYear(),d.getMonth()+1,0);
     return {ini:fmt(p),fin:fmt(u)};
   }
@@ -4258,14 +4299,14 @@ var opComi=1, opComiReceta=null;
   }
   function pintarGrilla(cont){
     cont.innerHTML='';
-    var r=rango(),ini=lunes(r.ini),fin=vista==='mes'?sumar(lunes(r.fin),6):r.fin;
-    var cab=el('div','plan-grid plan-head');(es()?DIAS_ES:DIAS_EN).forEach(function(d){cab.appendChild(el('div','plan-dow',d));});
+    var r=rango(),ini=vista==='mes'?lunes(r.ini):r.ini,fin=vista==='mes'?sumar(lunes(r.fin),6):r.fin;
+    var cab=el('div','plan-grid plan-head');for(var k=0;k<7;k++){var dd=parse(sumar(ini,k)).getDay();cab.appendChild(el('div','plan-dow',(es()?['dom','lun','mar','mié','jue','vie','sáb']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])[dd]));}
     cont.appendChild(cab);
     var g=el('div','plan-grid');
     for(var f=ini;f<=fin;f=sumar(f,1)){
       (function(f){
         var del=porDia(f),fuera=vista==='mes'&&(f<r.ini||f>r.fin);
-        var c=el('button','plan-day'+(f===sel?' sel':'')+(f===hoyTxt()?' hoy':'')+(fuera?' fuera':''));c.type='button';
+        var c=el('button','plan-day'+(f===sel?' sel':'')+(f===hoyTxt()?' hoy':'')+(f<hoyTxt()?' pasado':'')+(fuera?' fuera':''));c.type='button';
         c.appendChild(el('span','plan-num',String(parse(f).getDate())));
         if(del.length){
           c.appendChild(el('span','plan-count',String(del.length)));
@@ -4318,8 +4359,8 @@ var opComi=1, opComiReceta=null;
   }
 
   // ── Ingredientes del período ──
-  function necesidades(){
-    var r=rango(),desde=r.ini<hoyTxt()?hoyTxt():r.ini,need={},hay=0;
+  function necesidades(ini,fin){
+    var r=ini?{ini:ini,fin:fin}:rango(),desde=r.ini<hoyTxt()?hoyTxt():r.ini,need={},hay=0;
     items.forEach(function(x){
       if(x.plan_date<desde||x.plan_date>r.fin)return;
       var rc=receta(x.recipe_id);if(!rc)return;hay++;
@@ -4364,6 +4405,39 @@ var opComi=1, opComiReceta=null;
     }else cont.appendChild(el('div','plan-note',es()?'¡Tenés todo en tu inventario!':'You have everything in stock!'));
   }
 
+  // ── Recordatorio de comidas de hoy y mañana con ingredientes faltantes ──
+  function faltantesProximos(){
+    var d=necesidades(hoyTxt(),sumar(hoyTxt(),1));
+    var faltan=d.lista.filter(function(n){return n.falta>0;});
+    var pend=faltan.filter(function(n){var nombre=getName(n.id).toLowerCase();return !shopList.some(function(x){return !x.checked&&x.name.toLowerCase()===nombre;});});
+    return {comidas:d.comidas,faltan:faltan,pend:pend};
+  }
+  function pintarAviso(cont){
+    cont.innerHTML='';
+    var d=faltantesProximos();
+    if(!d.pend.length)return;
+    var caja=el('div','plan-recordatorio');
+    caja.appendChild(el('div',null,'🔔 '+(es()?'Recordatorio: hoy o mañana cocinás y te faltan '+d.pend.length+' ingredientes que no están en tu lista de compras.':'Reminder: you cook today or tomorrow and '+d.pend.length+' ingredients are missing and not on your list.')));
+    var b=el('button','btn coral',es()?'Agregarlos a la lista':'Add them to the list');b.type='button';
+    b.addEventListener('click',function(){agregarALista(d.pend);pintarAviso(cont);});
+    caja.appendChild(b);cont.appendChild(caja);
+  }
+  // Aviso al abrir la app: una vez por día
+  var avisado=false;
+  async function avisarAlAbrir(){
+    if(avisado)return;
+    if(!(window.LOCAL_RECIPES||[]).length)return;
+    avisado=true;
+    try{await cargar();}catch(e){return;}
+    var d=faltantesProximos();
+    if(!d.pend.length)return;
+    var clave='op_aviso_'+quien()+'_'+hoyTxt();
+    if(leer(clave,false))return;
+    escribir(clave,true);
+    showToast('🔔 '+(es()?'Hoy o mañana cocinás y te faltan '+d.pend.length+' ingredientes':'Ingredients missing for your meals today or tomorrow'),es()?'Agregar a la lista':'Add to list',function(){agregarALista(d.pend);});
+  }
+  var esperaAviso=setInterval(function(){if((window.LOCAL_RECIPES||[]).length){clearInterval(esperaAviso);setTimeout(avisarAlAbrir,3500);}},1000);
+
   // ── Página ──
   window.renderPlan=async function(){
     var pag=document.getElementById('page-plan');if(!pag)return;
@@ -4374,7 +4448,7 @@ var opComi=1, opComiReceta=null;
     var ctl=document.getElementById('plan-ctl');ctl.innerHTML='';
     ['semana','mes'].forEach(function(v){
       var b=el('button','tchip'+(vista===v?' active':''),v==='semana'?(es()?'Semana':'Week'):(es()?'Mes':'Month'));b.type='button';
-      b.addEventListener('click',function(){vista=v;ancla=sel;renderPlan();});ctl.appendChild(b);
+      b.addEventListener('click',function(){vista=v;ancla=v==='semana'?hoyTxt():sel;if(v==='semana')sel=hoyTxt();renderPlan();});ctl.appendChild(b);
     });
     var nav=el('div','plan-nav');
     var ant=el('button','pb-btn','‹'),sig=el('button','pb-btn','›'),hoy=el('button','btn',es()?'Hoy':'Today');
@@ -4387,6 +4461,7 @@ var opComi=1, opComiReceta=null;
     hoy.addEventListener('click',function(){ancla=hoyTxt();sel=hoyTxt();renderPlan();});
     nav.appendChild(ant);nav.appendChild(el('span','plan-range',tituloRango()));nav.appendChild(sig);nav.appendChild(hoy);
     ctl.appendChild(nav);
+    pintarAviso(document.getElementById('plan-aviso'));
     pintarGrilla(document.getElementById('plan-grid'));
     pintarDia(document.getElementById('plan-day'));
     pintarIngs(document.getElementById('plan-ings'));
@@ -4540,6 +4615,7 @@ var opComi=1, opComiReceta=null;
   function atajoPagina(id,txt,fn){var pg=document.getElementById(id);if(pg)atajo(pg,txt,fn);}
   var showAntes=window.showPage;
   window.showPage=function(id,btn){
+    if(id==='plan'){vista='semana';ancla=hoyTxt();sel=hoyTxt();}
     showAntes.apply(this,arguments);
     if(id==='balance')atajoPagina('page-balance',es()?'🚩 ¿No suman los valores? Reportalo':'🚩 Values do not add up? Report it',function(){opReportar({cat:'nutricion'});});
     if(id==='inventario')atajoPagina('page-inventario',es()?'🚩 ¿El inventario no se actualiza? Reportalo':'🚩 Inventory not updating? Report it',function(){opReportar({cat:'inventario'});});
