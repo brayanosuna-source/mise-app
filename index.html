@@ -7,6 +7,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <title>OP. Cocina — Cocinar, comer, conocer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OP Cocina">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__opInstall=e;});window.addEventListener("appinstalled",function(){window.__opInstall=null;});if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 <meta name="theme-color" content="#EFDFC2">
 <script>
 (function(){var t='light';try{if(localStorage.getItem('op_theme')==='dark')t='dark'}catch(e){}
@@ -580,6 +588,54 @@ body{padding:0}
 .com-t-num{width:64px;flex:0 0 auto}
 .op-aviso{font:13px sans-serif;color:var(--ink);margin:6px 0}
 .op-solicitar{margin-bottom:12px}
+
+.perfil-instalar{background:var(--surface);border:1px dashed var(--line2);border-radius:16px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:6px;color:var(--ink);font-family:sans-serif}
+.fam-modo{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.fam-prop{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;background:var(--surface);color:var(--ink);font-family:sans-serif}
+.fam-prop-txt{font:600 14px sans-serif}
+.fam-codigo{display:flex;align-items:center;gap:10px;margin:4px 0}
+.fam-cod{font:800 24px monospace;letter-spacing:4px;color:var(--ink)}
+.fam-nombre{font-size:20px}
+.fam-check{display:flex;align-items:center;gap:6px;font:14px sans-serif;padding:4px 0}
+.fam-check input{width:20px;height:20px}
+.perfil-sub{font:700 12px sans-serif;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-top:8px}
+.perfil-sep{text-align:center;color:var(--text3);font:12px sans-serif;margin:6px 0}
+.perfil-receta.nueva{background:var(--amber-bg);border-radius:10px;padding:8px}
+.fam-punto{color:#e5533d;font-size:11px;margin-left:6px}
+.tab-perfil.punto::after{content:'';position:absolute;top:0;right:0;width:13px;height:13px;border-radius:50%;background:#e5533d;border:2px solid var(--surface)}
+.tab-perfil{position:relative}
+.btn.hecho{outline:2px solid var(--ink)}
+
+.page.active{animation:pageIn .2s ease}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tabbar{display:flex!important;align-items:center;gap:6px;padding:7px;width:min(440px,calc(100% - 20px))}
+.tab-scroll{display:flex;flex:1;min-width:0;overflow-x:auto;gap:2px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 8px,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 8px,#000 calc(100% - 26px),transparent 100%)}
+.tab-scroll::-webkit-scrollbar{display:none}
+.tab-scroll .tab{flex:0 0 78px;scroll-snap-align:center;margin:0;border-radius:22px}
+.tab-scroll .tab.active{flex:0 0 78px;font-weight:700;margin:0}
+.tab-perfil{flex:0 0 50px;height:50px;border-radius:50%;border:2px solid var(--on-chrome2);background:var(--surface);color:var(--ink);font:800 19px sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.tab-perfil.active{box-shadow:0 0 0 3px var(--on-chrome)}
+.tab-perfil svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.op-float{right:12px}
+.perfil-head{display:flex;align-items:center;gap:14px;margin:6px 0 16px}
+.perfil-avatar{width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font:800 28px sans-serif;flex:0 0 64px}
+.perfil-nombre{font:800 22px 'OPBold',Georgia,serif;color:var(--ink)}
+.perfil-mail{font:13px sans-serif;color:var(--text3);word-break:break-all}
+.perfil-sec{background:var(--surface);border:1px solid var(--line);border-radius:18px;margin-bottom:10px;color:var(--ink)}
+.perfil-sec summary{padding:14px;font:700 15px sans-serif;cursor:pointer;list-style:none}
+.perfil-sec summary::-webkit-details-marker{display:none}
+.perfil-sec summary::after{content:'+';float:right;font-size:18px}
+.perfil-sec[open] summary::after{content:'\2212'}
+.perfil-cont{padding:0 14px 14px;display:flex;flex-direction:column;gap:8px}
+.perfil-form{display:flex;flex-direction:column;gap:4px;border-bottom:1px dashed var(--line);padding-bottom:12px}
+.perfil-msg{font:13px sans-serif;color:var(--red);margin-top:4px}
+.perfil-msg.ok{color:var(--green)}
+.perfil-nota{font:12px sans-serif;color:var(--text3)}
+.perfil-link{width:100%;text-align:left;padding:12px 14px}
+.perfil-receta{border-top:1px solid var(--line);padding:8px 0;font-family:sans-serif}
+.perfil-acc{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.perfil-app{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:14px;font-family:sans-serif}
+.perfil-soon{font:700 11px sans-serif;background:var(--amber-bg);color:var(--amber-ink);border-radius:10px;padding:3px 9px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -695,6 +751,8 @@ body{padding:0}
   </table>
 </div>
 
+<div id="page-perfil" class="page"></div>
+
 <div id="page-plan" class="page">
   <div class="sec-title" id="plan-title">Planificador de comidas</div>
   <div class="sec-sub" id="plan-sub"></div>
@@ -702,6 +760,7 @@ body{padding:0}
   <div id="plan-aviso"></div>
   <div id="plan-grid"></div>
   <div id="plan-day" class="plan-box"></div>
+  <div id="plan-props" class="plan-box"></div>
   <div id="plan-ings" class="plan-box"></div>
   <div id="plan-login" class="plan-note"></div>
 </div>
@@ -3716,49 +3775,81 @@ function comRemixOficial(id){
   var ICONS={
     cocina:'<path d="M4 11l8-7 8 7v9H4z"/>',
     buscar:'<path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/>',
+    plan:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
     inventario:'<path d="M6 3h12v18H6zM6 10h12M9 6v1M9 13v3"/>',
     lista:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
     recetas:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6"/>',
-    mas:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>'
+    comunidad:'<path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a2.5 2.5 0 1 0 0-5M16 14.2c2.9.3 5 2.6 5 5.8"/>',
+    balance:'<path d="M5 20V11M12 20V4M19 20v-6"/>',
+    tips:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5V15h8v-1.5A6 6 0 0 0 12 3z"/>'
   };
-  var TABS=[['cocina','Inicio','Home'],['inventario','Inventario','Inventory'],['lista','Compras','Shopping'],['buscar','Buscar','Search'],['mas','Más','More']];
-  var MORE=[['plan','Planificador de comidas','Meal planner'],['recetas','Favoritas y recetas','Favorites and recipes'],['tips','Tips','Tips'],['balance','Balance','Balance'],['prefs','Preferencias','Preferences'],['solicitar','Solicitar una receta','Request a recipe'],['reportar','Reportar un error','Report a problem']];
+  var TABS=[['cocina','Inicio','Home'],['buscar','Buscar','Search'],['plan','Planificador','Planner'],['inventario','Inventario','Inventory'],['lista','Compras','Shopping'],['recetas','Recetas','Recipes'],['comunidad','Comunidad','Community'],['balance','Balance','Balance'],['tips','Tips','Tips']];
   var CATS=[['all','Todo','All'],['Desayuno','Desayuno','Breakfast'],['Almuerzo','Almuerzo','Lunch'],['Cena','Cena','Dinner'],['Merienda','Merienda','Snack']];
-  var bar=document.getElementById('tabbar'),sheet=document.getElementById('sheet'),chips=document.getElementById('cat-chips');
+  var bar=document.getElementById('tabbar'),chips=document.getElementById('cat-chips');
+  var scroll=document.createElement('div');scroll.className='tab-scroll';scroll.setAttribute('role','tablist');
+  var perfil=document.createElement('button');perfil.type='button';perfil.className='tab-perfil';perfil.id='tab-perfil';
+  bar.appendChild(scroll);bar.appendChild(perfil);
   function t(x){return appLang==='en'?x[2]:x[1];}
   function button(parent,cls,html,onClick){
     var b=document.createElement('button');b.type='button';b.className=cls;b.innerHTML=html;
     b.addEventListener('click',onClick);parent.appendChild(b);return b;
   }
-  function go(id){sheet.classList.remove('open');showPage(id,document.querySelector('.nav-btn[data-key="nav_'+id+'"]'));window.scrollTo(0,0);}
+  function go(id){
+    if(id==='comunidad'){showPage('recetas');showRecTab('com',document.getElementById('tab-com'));}
+    else if(id==='recetas'){showPage('recetas');var w=document.getElementById('tab-wish');if(document.getElementById('tab-com').classList.contains('active'))showRecTab('all',document.getElementById('tab-all'));}
+    else showPage(id,document.querySelector('.nav-btn[data-key="nav_'+id+'"]'));
+    window.scrollTo(0,0);
+  }
+  window.opIr=go;
   function current(){var p=document.querySelector('.page.active');return p?p.id.replace('page-',''):'cocina';}
+  function inicial(){
+    if(typeof usuarioActual==='undefined'||!usuarioActual)return null;
+    var n=(usuarioActual.user_metadata&&usuarioActual.user_metadata.username)||usuarioActual.email||'?';
+    return String(n).trim().charAt(0).toUpperCase();
+  }
   function draw(){
     var page=current();if(page==='detalle')page='cocina';
-    var inMore=MORE.some(function(m){return m[0]===page;});
-    bar.innerHTML='';sheet.innerHTML='';chips.innerHTML='';
+    var busca=document.getElementById('page-cocina').classList.contains('buscando');
+    var com=document.getElementById('tab-com').classList.contains('active');
+    var keep=scroll.scrollLeft,activo=null;
+    scroll.innerHTML='';chips.innerHTML='';
     TABS.forEach(function(x){
-      var busca=document.getElementById('page-cocina').classList.contains('buscando');
-      var on=(x[0]===page&&!(x[0]==='cocina'&&busca))||(x[0]==='buscar'&&page==='cocina'&&busca)||(x[0]==='mas'&&inMore);
-      var tb=button(bar,'tab'+(on?' active':''),'<svg viewBox="0 0 24 24">'+ICONS[x[0]]+'</svg><span>'+t(x)+'</span>',function(e){
+      var on=false;
+      if(x[0]==='cocina')on=page==='cocina'&&!busca;
+      else if(x[0]==='buscar')on=page==='cocina'&&busca;
+      else if(x[0]==='comunidad')on=page==='recetas'&&com;
+      else if(x[0]==='recetas')on=page==='recetas'&&!com;
+      else on=x[0]===page;
+      var tb=button(scroll,'tab'+(on?' active':''),'<svg viewBox="0 0 24 24">'+ICONS[x[0]]+'</svg><span>'+t(x)+'</span>',function(e){
         e.stopPropagation();
-        if(x[0]==='mas'){sheet.classList.toggle('open');return;}
         var pc=document.getElementById('page-cocina');
         if(x[0]==='buscar'){go('cocina');pc.classList.add('buscando');draw();document.getElementById('cocina-search').focus();return;}
         if(x[0]==='cocina'){pc.classList.remove('buscando');clearCocinaSearch();go('cocina');draw();return;}
         go(x[0]);
       });
-      tb.setAttribute('aria-label',t(x));
+      tb.setAttribute('aria-label',t(x));tb.setAttribute('role','tab');tb.setAttribute('aria-selected',on?'true':'false');
+      if(on)activo=tb;
     });
-    MORE.forEach(function(x){button(sheet,'',t(x),function(){if(x[0]==='reportar'||x[0]==='solicitar'){sheet.classList.remove('open');if(x[0]==='reportar')opReportar();else opSolicitar();}else go(x[0]);});});
+    var ini=inicial(),enPerfil=page==='perfil'||page==='prefs';
+    perfil.className='tab-perfil'+(enPerfil?' active':'')+(window.opPunto?' punto':'');
+    perfil.innerHTML=ini?'<span>'+ini+'</span>':'<svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>';
+    perfil.setAttribute('aria-label',appLang==='en'?'Profile':'Perfil');
+    scroll.scrollLeft=keep;
+    if(activo){
+      var objetivo=activo.offsetLeft-(scroll.clientWidth-activo.offsetWidth)/2;
+      var visible=activo.offsetLeft>=scroll.scrollLeft&&activo.offsetLeft+activo.offsetWidth<=scroll.scrollLeft+scroll.clientWidth;
+      if(!visible)scroll.scrollTo({left:Math.max(0,objetivo),behavior:'smooth'});
+    }
     var sel=document.getElementById('cat-f');
     CATS.forEach(function(x){
       button(chips,'chip'+(sel.value===x[0]?' active':''),t(x),function(){sel.value=x[0];renderCocina();draw();});
     });
     document.getElementById('hero-title').textContent=appLang==='en'?'What should I cook today?':'¿Qué cocino hoy?';
   }
+  perfil.addEventListener('click',function(){showPage('perfil');window.scrollTo(0,0);});
+  window.opDibujarBarra=draw;
   var obs=new MutationObserver(draw);
-  document.querySelectorAll('.page,.lang-btn').forEach(function(el){obs.observe(el,{attributes:true,attributeFilter:['class']});});
-  document.addEventListener('click',function(e){if(!e.target.closest('#sheet'))sheet.classList.remove('open');});
+  document.querySelectorAll('.page,.lang-btn,.rec-tab').forEach(function(el){obs.observe(el,{attributes:true,attributeFilter:['class']});});
   draw();
 })();
 </script>
@@ -4138,7 +4229,7 @@ var opComi=1, opComiReceta=null;
   var MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   var MESES_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-  var items=[], dueno=null, vista='semana', ancla=hoyTxt(), sel=hoyTxt();
+  var items=[], dueno=null, modo='mio', vista='semana', ancla=hoyTxt(), sel=hoyTxt();
 
   function receta(id){return (window.LOCAL_RECIPES||[]).find(function(r){return Number(r.id)===Number(id);})||null;}
   function porDia(f){return items.filter(function(x){return x.plan_date===f;});}
@@ -4148,18 +4239,25 @@ var opComi=1, opComiReceta=null;
 
   // ── Carga y guardado ──
   async function cargar(){
-    var yo=quien();
-    if(dueno===yo)return;
-    dueno=yo;
+    var yo=quien(),clave=yo+'|'+modo;
+    if(dueno===clave)return;
+    dueno=clave;
+    if(modo==='familia'){
+      items=[];
+      var fp=await window.opFamPlan();
+      if(dueno!==clave)return;
+      items=fp;return;
+    }
     if(yo==='local'){items=leer('op_plan',[]);return;}
     items=[];
     var res=await tabla('meal_plan').select('id,plan_date,slot,recipe_id,portions').eq('user_id',yo).gte('plan_date',sumar(hoyTxt(),-60)).order('plan_date').limit(2000);
     if(res.error){dueno=null;fallo(res.error);return;}
-    if(dueno!==yo)return;
+    if(dueno!==clave)return;
     items=res.data.map(function(x){return {id:x.id,plan_date:String(x.plan_date).slice(0,10),slot:x.slot,recipe_id:Number(x.recipe_id),portions:Number(x.portions)};});
   }
   function guardarLocal(){if(quien()==='local')escribir('op_plan',items);}
   async function agregar(f,slot,recipeId,porciones){
+    if(modo==='familia')return window.opFamPropose({kind:'add',date:f,slot:slot,recipe:Number(recipeId),portions:porciones||1});
     var yo=quien(),it={id:'t'+Date.now()+Math.random(),plan_date:f,slot:slot,recipe_id:Number(recipeId),portions:porciones||1};
     items.push(it);guardarLocal();
     if(yo!=='local'){
@@ -4169,6 +4267,7 @@ var opComi=1, opComiReceta=null;
     pintarSiActiva();
   }
   async function quitar(it){
+    if(modo==='familia')return window.opFamPropose({kind:'remove',plan_id:it.id});
     items=items.filter(function(x){return x!==it;});guardarLocal();pintarSiActiva();
     if(quien()!=='local'&&String(it.id).charAt(0)!=='t'){
       var res=await tabla('meal_plan').delete().eq('id',it.id).eq('user_id',quien());
@@ -4176,6 +4275,7 @@ var opComi=1, opComiReceta=null;
     }
   }
   async function cambiarPorciones(it,p){
+    if(modo==='familia')return window.opFamPropose({kind:'change',plan_id:it.id,portions:p});
     var antes=it.portions;it.portions=p;guardarLocal();pintarSiActiva();
     if(quien()!=='local'&&String(it.id).charAt(0)!=='t'){
       var res=await tabla('meal_plan').update({portions:p}).eq('id',it.id).eq('user_id',quien());
@@ -4239,11 +4339,18 @@ var opComi=1, opComiReceta=null;
     m.caja.appendChild(campo(es()?'Fecha':'Date',fecha));
     m.caja.appendChild(campo(es()?'Comida':'Meal',slot));
     m.caja.appendChild(campo(es()?'Porciones (1 = lo que come una persona)':'Servings (1 = one person)',por));
+    var dest=null;
+    if(window.opFamActiva&&window.opFamActiva()){
+      dest=el('select','op-input');
+      [['mio',es()?'Mi plan':'My plan'],['familia',es()?'Plan familiar':'Family plan']].forEach(function(o){var op=el('option',null,o[1]);op.value=o[0];if(o[0]===modo)op.selected=true;dest.appendChild(op);});
+      m.caja.appendChild(campo(es()?'¿Dónde?':'Where?',dest));
+    }
     var ok=el('button','btn coral full',es()?'Programar':'Schedule');ok.type='button';
     ok.addEventListener('click',async function(){
       var p=Math.max(0.5,Math.min(20,parseFloat(por.value)||1));
       if(!fecha.value){showToast(es()?'Elegí una fecha':'Pick a date');return;}
       ok.disabled=true;
+      if(dest&&dest.value!==modo){modo=dest.value;dueno=null;}
       await cargar();
       await agregar(fecha.value,slot.value,r.id,p);
       sel=fecha.value;
@@ -4256,7 +4363,7 @@ var opComi=1, opComiReceta=null;
   };
 
   // Elegir receta para un hueco del calendario
-  function elegir(f,slot){
+  function elegir(f,slot,cb){
     var m=modal(slotTxt(slot)+' · '+fechaLarga(f));
     var q=el('input','op-input');q.type='search';q.placeholder=es()?'Buscar receta…':'Search recipe…';
     var solo=true;
@@ -4273,7 +4380,7 @@ var opComi=1, opComiReceta=null;
         var b=el('button','op-pick');b.type='button';
         b.appendChild(el('span','op-pick-name',r.name));
         b.appendChild(el('span','op-pick-kcal',Math.round(r.nut.kcal)+' kcal'));
-        b.addEventListener('click',function(){m.cerrar();agregar(f,slot,r.id,1);});
+        b.addEventListener('click',function(){m.cerrar();if(cb)cb(r);else agregar(f,slot,r.id,1);});
         lista.appendChild(b);
       });
     }
@@ -4351,6 +4458,11 @@ var opComi=1, opComiReceta=null;
         ctr.appendChild(menos);ctr.appendChild(el('span','plan-por',String(x.portions).replace('.',es()?',':'.')+' '+(es()?'porc.':'serv.')));ctr.appendChild(mas2);
         ctr.appendChild(el('span','plan-item-kcal',Math.round(n.kcal)+' kcal'));
         var del=el('button','hi-del','✕');del.type='button';del.setAttribute('aria-label',es()?'Quitar':'Remove');
+        if(modo==='familia'){
+          var cam=el('button','hi-del','⇄');cam.type='button';cam.setAttribute('aria-label',es()?'Proponer otra receta':'Propose another recipe');
+          cam.addEventListener('click',function(){elegir(x.plan_date,x.slot,function(r2){window.opFamPropose({kind:'change',plan_id:x.id,recipe:r2.id});});});
+          ctr.appendChild(cam);
+        }
         del.addEventListener('click',function(){quitar(x);});ctr.appendChild(del);
         fila.appendChild(ctr);bloque.appendChild(fila);
       });
@@ -4443,7 +4555,7 @@ var opComi=1, opComiReceta=null;
     var pag=document.getElementById('page-plan');if(!pag)return;
     try{await cargar();}catch(e){fallo(e);}
     var t=document.getElementById('plan-title');
-    t.textContent=es()?'Planificador de comidas':'Meal planner';
+    t.textContent=modo==='familia'?(es()?'Plan familiar':'Family plan'):(es()?'Planificador de comidas':'Meal planner');
     document.getElementById('plan-sub').textContent=es()?'Elegí qué vas a comer cada día. También podés programar desde cualquier receta con el botón del calendario.':'Choose what you will eat each day. You can also schedule from any recipe with the calendar button.';
     var ctl=document.getElementById('plan-ctl');ctl.innerHTML='';
     ['semana','mes'].forEach(function(v){
@@ -4460,11 +4572,13 @@ var opComi=1, opComiReceta=null;
     ant.addEventListener('click',function(){mover(-1);});sig.addEventListener('click',function(){mover(1);});
     hoy.addEventListener('click',function(){ancla=hoyTxt();sel=hoyTxt();renderPlan();});
     nav.appendChild(ant);nav.appendChild(el('span','plan-range',tituloRango()));nav.appendChild(sig);nav.appendChild(hoy);
+    if(window.opFamCtl)window.opFamCtl(ctl);
     ctl.appendChild(nav);
     pintarAviso(document.getElementById('plan-aviso'));
     pintarGrilla(document.getElementById('plan-grid'));
     pintarDia(document.getElementById('plan-day'));
     pintarIngs(document.getElementById('plan-ings'));
+    var pp=document.getElementById('plan-props');if(pp){pp.innerHTML='';if(window.opFamProps)window.opFamProps(pp);}
     var aviso=document.getElementById('plan-login');
     aviso.textContent=quien()==='local'?(es()?'Iniciá sesión para guardar tu plan en tu cuenta y verlo en todos tus dispositivos.':'Sign in to save your plan to your account.'):'';
   };
@@ -4485,7 +4599,11 @@ var opComi=1, opComiReceta=null;
   };
 
   // Quién es el usuario cambia: recargar el plan
-  setInterval(function(){if(dueno!==null&&dueno!==quien()){dueno=null;items=[];pintarSiActiva();}},1500);
+  setInterval(function(){if(dueno!==null&&dueno!==quien()+'|'+modo){dueno=null;items=[];pintarSiActiva();}},1500);
+  window.opPlanModo=function(m){modo=m;dueno=null;items=[];renderPlan();};
+  window.opPlanGetModo=function(){return modo;};
+  window.opPlanRecargar=function(){dueno=null;pintarSiActiva();};
+  window.opModal=modal;window.opCampo=campo;window.opElegirReceta=elegir;
 
   // ── Reportar un error ──
   function uuid(){
@@ -4626,6 +4744,541 @@ var opComi=1, opComiReceta=null;
     }
   };
   var rb=document.getElementById('reportar-btn');if(rb)rb.addEventListener('click',function(){opReportar();});
+})();
+</script>
+<script>
+// ── Perfil del usuario ──
+(function(){
+  function es(){return appLang==='es';}
+  function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;}
+  function logueado(){return typeof usuarioActual!=='undefined'&&!!usuarioActual;}
+  function nombre(){
+    if(!logueado())return '';
+    var m=usuarioActual.user_metadata||{};
+    return m.username||String(usuarioActual.email||'').split('@')[0];
+  }
+  function msg(parent,txt,ok){
+    var viejo=parent.querySelector('.perfil-msg');if(viejo)viejo.parentNode.removeChild(viejo);
+    var m=el('div','perfil-msg'+(ok?' ok':''),txt);parent.appendChild(m);
+  }
+  function traducir(e){
+    var t=String((e&&e.message)||'').toLowerCase();
+    if(t.indexOf('different from the old')>=0)return es()?'La contraseña nueva tiene que ser distinta de la actual.':'New password must differ from the old one.';
+    if(t.indexOf('reauth')>=0||t.indexOf('recent')>=0)return es()?'Por seguridad, cerrá sesión, volvé a entrar y probá de nuevo.':'For security, sign in again and retry.';
+    if(t.indexOf('already')>=0||t.indexOf('registered')>=0)return es()?'Ese correo ya está en uso.':'That email is already in use.';
+    if(t.indexOf('weak')>=0||t.indexOf('password should')>=0)return es()?'La contraseña es muy débil.':'Password is too weak.';
+    if(t.indexOf('rate')>=0)return es()?'Demasiados intentos. Esperá un rato y probá de nuevo.':'Too many attempts. Try again later.';
+    return es()?'No se pudo guardar. Revisá tu conexión y probá de nuevo.':'Could not save. Check your connection.';
+  }
+  function seccion(parent,titulo,abierta){
+    var d=el('details','perfil-sec');if(abierta)d.open=true;
+    d.appendChild(el('summary','',titulo));
+    var c=el('div','perfil-cont');d.appendChild(c);parent.appendChild(d);return c;
+  }
+  function fila(parent,lbl,input){var l=el('label','op-field');l.appendChild(el('span','op-field-lbl',lbl));l.appendChild(input);parent.appendChild(l);}
+  function entrada(type,ph,val){var i=el('input','op-input');i.type=type;i.placeholder=ph||'';if(val)i.value=val;i.maxLength=120;return i;}
+  function boton(txt,cls,fn){var b=el('button',cls||'btn',txt);b.type='button';b.addEventListener('click',fn);return b;}
+
+  function cuenta(c){
+    // Nombre de usuario
+    var f1=el('div','perfil-form');
+    var u=entrada('text',es()?'Nombre de usuario':'Username',nombre());u.maxLength=30;
+    fila(f1,es()?'Nombre de usuario (lo ven en tus recetas y comentarios)':'Username',u);
+    f1.appendChild(boton(es()?'Guardar nombre':'Save name','btn coral',async function(){
+      var v=u.value.trim();
+      if(v.length<2){msg(f1,es()?'Poné al menos 2 letras.':'At least 2 letters.');return;}
+      var r=await window.supabaseClient.auth.updateUser({data:{username:v}});
+      if(r.error){msg(f1,traducir(r.error));return;}
+      if(r.data&&r.data.user)usuarioActual=r.data.user;
+      try{localStorage.setItem('op_com_autor',v);}catch(e){}
+      msg(f1,es()?'¡Listo! Nombre actualizado.':'Name updated.',true);renderPerfil();
+    }));
+    c.appendChild(f1);
+    // Correo
+    var f2=el('div','perfil-form');
+    var m=entrada('email','tu@email.com',usuarioActual.email);
+    fila(f2,es()?'Correo electrónico':'Email',m);
+    f2.appendChild(boton(es()?'Cambiar correo':'Change email','btn coral',async function(){
+      var v=m.value.trim();
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){msg(f2,es()?'Ese correo no parece válido.':'Invalid email.');return;}
+      if(v===usuarioActual.email){msg(f2,es()?'Es el mismo correo que ya tenés.':'Same email.');return;}
+      var r=await window.supabaseClient.auth.updateUser({email:v});
+      if(r.error){msg(f2,traducir(r.error));return;}
+      msg(f2,es()?'Te enviamos un mail para confirmar el cambio. Hasta que lo confirmes seguís usando el correo actual.':'We sent a confirmation email. Until you confirm, your current email stays.',true);
+    }));
+    c.appendChild(f2);
+    // Contraseña
+    var f3=el('div','perfil-form');
+    var p1=entrada('password',es()?'Contraseña nueva (8 o más)':'New password');p1.autocomplete='new-password';
+    var p2=entrada('password',es()?'Repetí la contraseña nueva':'Repeat new password');p2.autocomplete='new-password';
+    fila(f3,es()?'Contraseña nueva':'New password',p1);fila(f3,es()?'Repetir contraseña':'Repeat password',p2);
+    f3.appendChild(boton(es()?'Cambiar contraseña':'Change password','btn coral',async function(){
+      if(p1.value.length<8){msg(f3,es()?'Usá 8 caracteres o más.':'Use 8+ characters.');return;}
+      if(p1.value!==p2.value){msg(f3,es()?'Las contraseñas no coinciden.':'Passwords do not match.');return;}
+      var r=await window.supabaseClient.auth.updateUser({password:p1.value});
+      if(r.error){msg(f3,traducir(r.error));return;}
+      p1.value='';p2.value='';msg(f3,es()?'¡Contraseña cambiada!':'Password changed!',true);
+    }));
+    c.appendChild(f3);
+    c.appendChild(boton(es()?'Cerrar sesión':'Sign out','btn',function(){cerrarSesionUsuario();}));
+  }
+
+  async function misRecetas(c){
+    c.textContent=es()?'Cargando…':'Loading…';
+    var q=await Promise.all([
+      window.supabaseClient.from('community_recipes').select('id,name,cat,created_at,remix_of').eq('user_id',usuarioActual.id).order('created_at',{ascending:false}).limit(100),
+      window.supabaseClient.rpc('community_stats')
+    ]);
+    c.textContent='';
+    if(q[0].error){c.appendChild(el('div','perfil-nota',es()?'No se pudieron cargar tus recetas.':'Could not load your recipes.'));return;}
+    var st={};(q[1].data||[]).forEach(function(s){st[s.recipe_id]=s;});
+    if(!q[0].data.length){
+      c.appendChild(el('div','perfil-nota',es()?'Todavía no subiste recetas.':'You have not shared recipes yet.'));
+    }
+    q[0].data.forEach(function(r){
+      var s=st[r.id]||{avg_stars:0,n_stars:0,n_saves:0,n_comments:0};
+      var f=el('div','perfil-receta');
+      f.appendChild(el('b',null,r.name+(r.remix_of?' 🔀':'')));
+      f.appendChild(el('div','perfil-nota',r.cat+' · ★ '+(Number(s.n_stars)?Number(s.avg_stars).toFixed(1)+' ('+s.n_stars+')':(es()?'sin puntuar':'unrated'))+' · ♥ '+s.n_saves+' · 💬 '+s.n_comments));
+      var acc=el('div','perfil-acc');
+      acc.appendChild(boton(es()?'Ver en la comunidad':'View in community','btn',function(){opIr('comunidad');}));
+      var seguro=false;
+      var del=boton(es()?'Borrar':'Delete','btn',async function(){
+        if(!seguro){seguro=true;del.textContent=es()?'Tocá otra vez para borrar':'Tap again to delete';return;}
+        var rr=await window.supabaseClient.from('community_recipes').delete().eq('id',r.id);
+        if(rr.error){showToast(es()?'No se pudo borrar':'Could not delete');return;}
+        misRecetas(c);
+      });
+      acc.appendChild(del);f.appendChild(acc);c.appendChild(f);
+    });
+    c.appendChild(boton(es()?'+ Compartir una receta':'+ Share a recipe','btn coral',function(){opIr('comunidad');setTimeout(function(){if(window.comMostrarForm)window.comMostrarForm(null);},700);}));
+  }
+
+  function atajos(c){
+    var inv=(typeof invState!=='undefined'?invState.length:0),lista=(typeof shopList!=='undefined'?shopList.filter(function(x){return !x.checked;}).length:0);
+    var a=boton((es()?'Inventario disponible · ':'Inventory · ')+inv+(es()?' ingredientes':' items'),'btn perfil-link',function(){opIr('inventario');});
+    var b=boton((es()?'Lista de compras · ':'Shopping list · ')+lista+(es()?' pendientes':' pending'),'btn perfil-link',function(){opIr('lista');});
+    var d=boton(es()?'Planificador de comidas':'Meal planner','btn perfil-link',function(){opIr('plan');});
+    c.appendChild(a);c.appendChild(b);c.appendChild(d);
+  }
+
+  function apps(c){
+    c.appendChild(el('div','perfil-nota',es()?'Acá vas a poder conectar tus apps de compras para armar el pedido con los ingredientes que te faltan para tus comidas planificadas.':'Connect shopping apps to build your order from the meals you planned.'));
+    var apps=[['Rappi',es()?'Pedir los ingredientes faltantes del plan':'Order missing ingredients']];
+    apps.forEach(function(x){
+      var f=el('div','perfil-app');
+      var t=el('div',null);t.appendChild(el('b',null,x[0]));t.appendChild(el('div','perfil-nota',x[1]));
+      f.appendChild(t);f.appendChild(el('span','perfil-soon',es()?'Próximamente':'Soon'));
+      c.appendChild(f);
+    });
+    c.appendChild(el('div','perfil-nota',es()?'Mientras tanto, desde la Lista de compras podés copiar o mandar la lista por WhatsApp o mail.':'Meanwhile you can copy or send your list from the Shopping list.'));
+  }
+
+  function ayuda(c){
+    c.appendChild(boton(es()?'🚩 Reportar un problema':'🚩 Report a problem','btn perfil-link',function(){opReportar();}));
+    c.appendChild(boton(es()?'📝 Solicitar una receta':'📝 Request a recipe','btn perfil-link',function(){opSolicitar();}));
+  }
+
+  function instalar(pag){
+    var instalada=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+    if(instalada)return;
+    var c=el('div','perfil-instalar');
+    c.appendChild(el('b',null,es()?'📲 Instalá OP Cocina en tu teléfono':'📲 Install OP Cocina'));
+    c.appendChild(el('div','perfil-nota',es()?'Se abre a pantalla completa, como una app, sin la barra del navegador.':'Opens full screen like an app.'));
+    if(window.__opInstall){
+      c.appendChild(boton(es()?'Instalar ahora':'Install now','btn coral',async function(){
+        var e=window.__opInstall;e.prompt();try{await e.userChoice;}catch(x){}window.__opInstall=null;renderPerfil();
+      }));
+    }else{
+      var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+      c.appendChild(el('div','perfil-nota',ios
+        ?(es()?'En iPhone: tocá el botón Compartir y elegí “Agregar a pantalla de inicio”.':'On iPhone: tap Share, then “Add to Home Screen”.')
+        :(es()?'En Android: abrí el menú del navegador (⋮ o ≡) y elegí “Instalar app” o “Agregar a pantalla de inicio”.':'On Android: open the browser menu and choose “Install app” or “Add to Home screen”.')));
+    }
+    pag.appendChild(c);
+  }
+  window.renderPerfil=function(){
+    var pag=document.getElementById('page-perfil');if(!pag)return;
+    pag.textContent='';
+    var cab=el('div','perfil-head');
+    var av=el('div','perfil-avatar',logueado()?String(nombre()).charAt(0).toUpperCase():'?');
+    cab.appendChild(av);
+    var tx=el('div',null);
+    if(logueado()){tx.appendChild(el('div','perfil-nombre',nombre()));tx.appendChild(el('div','perfil-mail',usuarioActual.email||''));}
+    else{tx.appendChild(el('div','perfil-nombre',es()?'Invitado':'Guest'));tx.appendChild(el('div','perfil-mail',es()?'Entrá para guardar todo en tu cuenta':'Sign in to save everything'));}
+    cab.appendChild(tx);pag.appendChild(cab);
+    instalar(pag);
+    if(!logueado()){
+      pag.appendChild(boton(es()?'Entrar o registrarme':'Sign in / Sign up','btn coral full',abrirAuthModal));
+      var sp=seccion(pag,es()?'Preferencias':'Preferences');
+      sp.appendChild(boton(es()?'Abrir preferencias':'Open preferences','btn perfil-link',function(){showPage('prefs');}));
+      apps(seccion(pag,es()?'Apps conectadas':'Connected apps'));
+      ayuda(seccion(pag,es()?'Ayuda':'Help'));
+      return;
+    }
+    var sp2=seccion(pag,es()?'Preferencias y objetivos':'Preferences and goals',false);
+    sp2.appendChild(el('div','perfil-nota',es()?'Región, dietas, alergias y objetivo nutricional.':'Region, diets, allergies and goal.'));
+    sp2.appendChild(boton(es()?'Abrir preferencias':'Open preferences','btn coral',function(){showPage('prefs');window.scrollTo(0,0);}));
+    var sm=seccion(pag,es()?'Mis recetas subidas':'My shared recipes',false);
+    var cargado=false;
+    sm.parentNode.addEventListener('toggle',function(){if(sm.parentNode.open&&!cargado){cargado=true;misRecetas(sm);}});
+    atajos(seccion(pag,es()?'Mi cocina':'My kitchen',true));
+    var sf=seccion(pag,es()?'Mi familia':'My family',false);
+    var fcarg=false;
+    sf.parentNode.addEventListener('toggle',function(){if(sf.parentNode.open&&!fcarg){fcarg=true;if(window.opFamiliaPerfil)window.opFamiliaPerfil(sf);}});
+    if(window.opPunto){var sm0=sf.parentNode.querySelector('summary');sm0.appendChild(el('span','fam-punto','●'));}
+    apps(seccion(pag,es()?'Apps conectadas':'Connected apps'));
+    cuenta(seccion(pag,es()?'Mi cuenta':'My account'));
+    ayuda(seccion(pag,es()?'Ayuda':'Help'));
+  };
+
+  // Volver al perfil desde preferencias
+  var pp=document.getElementById('page-prefs');
+  if(pp){var vb=el('button','back-btn','← '+(es()?'Volver al perfil':'Back to profile'));vb.type='button';vb.addEventListener('click',function(){showPage('perfil');});pp.insertBefore(vb,pp.firstChild);}
+
+  var antes=window.showPage;
+  window.showPage=function(id,btn){
+    antes.apply(this,arguments);
+    if(id==='perfil')renderPerfil();
+  };
+  // Refrescar al cambiar la sesión
+  var ultimo=null;
+  setInterval(function(){
+    var k=logueado()?usuarioActual.id+(usuarioActual.user_metadata&&usuarioActual.user_metadata.username||''):'';
+    if(k!==ultimo){ultimo=k;if(window.opDibujarBarra)window.opDibujarBarra();if(document.querySelector('#page-perfil.active'))renderPerfil();}
+  },1000);
+})();
+</script>
+<script>
+// ── Familia: grupo, plan compartido, propuestas, recetas enviadas, lista e inventario ──
+(function(){
+  function es(){return appLang==='es';}
+  function T(a,b){return es()?a:b;}
+  function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;}
+  function boton(txt,cls,fn){var b=el('button',cls||'btn',txt);b.type='button';b.addEventListener('click',fn);return b;}
+  function db(){return window.supabaseClient;}
+  function yo(){return (typeof usuarioActual!=='undefined'&&usuarioActual)?usuarioActual:null;}
+  function leer(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+  function escribir(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  function dos(n){return (n<10?'0':'')+n;}
+  var SLOT_EN={Desayuno:'Breakfast',Almuerzo:'Lunch',Merienda:'Snack',Cena:'Dinner'};
+  function slotTxt(s){return es()?s:SLOT_EN[s];}
+  function fechaCorta(f){return String(f).slice(8,10)+'/'+String(f).slice(5,7);}
+  function receta(id){return (window.LOCAL_RECIPES||[]).find(function(r){return Number(r.id)===Number(id);})||null;}
+  function nombreUsuario(){var u=yo();if(!u)return '';var m=u.user_metadata||{};return m.username||String(u.email||'').split('@')[0];}
+
+  var ERR={ya_en_familia:['Ya estás en un grupo familiar.','You are already in a family group.'],codigo_invalido:['Ese código no existe. Revisalo con quien te invitó.','That code does not exist.'],grupo_lleno:['El grupo está completo (máximo 12 personas).','The group is full (max 12).'],admin_debe_transferir:['Sos el administrador: pasale el rol a otra persona antes de salir.','You are the admin: transfer the role before leaving.'],solo_admin:['Solo el administrador puede hacer esto.','Only the admin can do this.'],demasiadas_pendientes:['Hay demasiadas propuestas pendientes. Esperá a que se resuelvan algunas.','Too many pending proposals.'],sin_familia:['Todavía no estás en un grupo familiar.','You are not in a family group.'],plan_no_existe:['Esa comida ya no está en el plan.','That meal is no longer in the plan.']};
+  function errTxt(e){var t=String((e&&e.message)||'');for(var k in ERR)if(t.indexOf(k)>=0)return T(ERR[k][0],ERR[k][1]);return T('No se pudo completar. Revisá tu conexión y probá de nuevo.','Could not complete. Check your connection.');}
+
+  var F={fam:null,members:[],plan:[],props:[],votes:[],shares:[],listo:false,uid:null,cargando:null};
+  function miRol(){var m=F.members.find(function(x){return F.uid&&x.user_id===F.uid;});return m?m.role:null;}
+  function soyAdmin(){return miRol()==='admin';}
+  function nombreDe(uid){var m=F.members.find(function(x){return x.user_id===uid;});return m?m.display_name:T('Alguien','Someone');}
+  window.opFamActiva=function(){return !!F.fam;};
+
+  function cargarFam(){
+    var u=yo();
+    if(!u||!db()){F.fam=null;F.members=[];F.plan=[];F.props=[];F.votes=[];F.shares=[];F.listo=true;F.uid=null;return Promise.resolve();}
+    if(F.cargando)return F.cargando;
+    F.cargando=(async function(){
+      try{
+        var m=await db().from('family_members').select('family_id,user_id,display_name,role');
+        if(m.error)throw m.error;
+        F.uid=u.id;
+        if(!m.data.length){F.fam=null;F.members=[];F.plan=[];F.props=[];F.votes=[];F.shares=[];return;}
+        var fid=m.data[0].family_id,desde=new Date();desde.setDate(desde.getDate()-60);
+        var d=desde.getFullYear()+'-'+dos(desde.getMonth()+1)+'-'+dos(desde.getDate());
+        var r=await Promise.all([
+          db().from('families').select('id,name,invite_code,admin_id').eq('id',fid).single(),
+          db().from('family_plan').select('id,plan_date,slot,recipe_id,portions,created_by').eq('family_id',fid).gte('plan_date',d).order('plan_date').limit(2000),
+          db().from('family_proposals').select('*').eq('family_id',fid).order('created_at',{ascending:false}).limit(60),
+          db().from('family_votes').select('proposal_id,user_id,approve').limit(2000),
+          db().from('recipe_shares').select('id,from_user,to_user,source,recipe_ref,recipe_name,note,created_at').eq('family_id',fid).order('created_at',{ascending:false}).limit(60)
+        ]);
+        r.forEach(function(x){if(x.error)throw x.error;});
+        F.members=m.data;F.fam=r[0].data;
+        F.plan=r[1].data.map(function(x){return {id:x.id,plan_date:String(x.plan_date).slice(0,10),slot:x.slot,recipe_id:Number(x.recipe_id),portions:Number(x.portions)};});
+        F.props=r[2].data;F.votes=r[3].data;F.shares=r[4].data;
+      }catch(e){console.error(e);}
+      finally{F.listo=true;F.cargando=null;actualizarPunto();}
+    })();
+    return F.cargando;
+  }
+  function recargar(){F.cargando=null;return cargarFam();}
+  window.opFamPlan=async function(){await cargarFam();return F.plan.slice();};
+
+  // ── Aviso en la burbuja de perfil ──
+  function pendientesParaMi(){
+    if(!F.fam)return [];
+    return F.props.filter(function(p){
+      return p.status==='pending'&&p.proposer!==F.uid&&!F.votes.some(function(v){return v.proposal_id===p.id&&v.user_id===F.uid;});
+    });
+  }
+  function compartidasNuevas(){
+    var visto=leer('op_fam_visto',0);
+    return F.shares.filter(function(s){return s.from_user!==F.uid&&(!s.to_user||s.to_user===F.uid)&&new Date(s.created_at).getTime()>visto;});
+  }
+  function actualizarPunto(){
+    var n=pendientesParaMi().length+compartidasNuevas().length;
+    var antes=!!window.opPunto;window.opPunto=n>0;
+    if(antes!==window.opPunto&&window.opDibujarBarra)window.opDibujarBarra();
+  }
+
+  // ── Propuestas ──
+  window.opFamPropose=async function(o){
+    var r=await db().rpc('family_propose',{p_kind:o.kind,p_plan_id:o.plan_id||null,p_date:o.date||null,p_slot:o.slot||null,p_recipe:o.recipe||null,p_portions:o.portions==null?null:o.portions,p_note:o.note||null});
+    if(r.error){showToast(errTxt(r.error));return;}
+    await recargar();
+    if(window.opPlanRecargar)window.opPlanRecargar();
+    showToast(r.data&&r.data.status==='approved'?T('Listo, ya está en el plan familiar.','Done, it is in the family plan.'):T('Propuesta enviada. Falta que la aprueben los demás.','Proposal sent. Waiting for approval.'));
+  };
+  async function votar(p,ok){
+    var r=await db().rpc('family_vote',{p_proposal:p.id,p_approve:ok});
+    if(r.error){showToast(errTxt(r.error));return;}
+    await recargar();
+    if(window.opPlanRecargar)window.opPlanRecargar();
+    var st=r.data&&r.data.status;
+    showToast(st==='approved'?T('Aprobada: ya está en el plan.','Approved: it is in the plan.'):st==='rejected'?T('Propuesta rechazada.','Proposal rejected.'):T('Voto registrado.','Vote saved.'));
+  }
+  async function cancelar(p){
+    var r=await db().rpc('family_cancel_proposal',{p_proposal:p.id});
+    if(r.error){showToast(errTxt(r.error));return;}
+    await recargar();if(window.opPlanRecargar)window.opPlanRecargar();
+  }
+  function describir(p){
+    var quien=nombreDe(p.proposer),rc=receta(p.recipe_id),plan=p.plan_id?F.plan.find(function(x){return x.id===p.plan_id;}):null,rp=plan?receta(plan.recipe_id):null;
+    if(p.kind==='add')return quien+T(' propone agregar ',' proposes adding ')+(rc?rc.name:'?')+T(' el ',' on ')+fechaCorta(p.plan_date)+' ('+slotTxt(p.slot)+')'+(p.portions?' · '+p.portions+T(' porc.',' serv.'):'');
+    if(p.kind==='remove')return quien+T(' propone quitar ',' proposes removing ')+(rp?rp.name:T('una comida','a meal'))+(plan?T(' del ',' from ')+fechaCorta(plan.plan_date):'');
+    var cambios=[];
+    if(rc)cambios.push(T('cambiar por ','change to ')+rc.name);
+    if(p.portions!=null&&!rc)cambios.push(T('dejar en ','set to ')+p.portions+T(' porciones',' servings'));
+    return quien+T(' propone ',' proposes ')+cambios.join(', ')+(rp?' ('+rp.name+(plan?T(', ',', ')+fechaCorta(plan.plan_date):'')+')':'');
+  }
+  window.opFamProps=function(cont){
+    if(window.opPlanGetModo&&window.opPlanGetModo()!=='familia'||!F.fam)return;
+    var pend=F.props.filter(function(p){return p.status==='pending';});
+    var res=F.props.filter(function(p){return p.status!=='pending';}).slice(0,4);
+    if(!pend.length&&!res.length)return;
+    var n=F.members.length;
+    cont.appendChild(el('div','plan-day-title',T('Propuestas del grupo','Group proposals')));
+    pend.forEach(function(p){
+      var caja=el('div','fam-prop');
+      caja.appendChild(el('div','fam-prop-txt',describir(p)));
+      if(p.note)caja.appendChild(el('div','perfil-nota','“'+p.note+'”'));
+      var a=F.votes.filter(function(v){return v.proposal_id===p.id&&v.approve;}).length,r=F.votes.filter(function(v){return v.proposal_id===p.id&&!v.approve;}).length;
+      caja.appendChild(el('div','perfil-nota',a+' '+T('a favor','for')+' · '+r+' '+T('en contra','against')+' · '+T('se aprueba con más de la mitad ('+(Math.floor(n/2)+1)+' de '+n+') o si lo decide el administrador','needs more than half ('+(Math.floor(n/2)+1)+' of '+n+') or the admin')));
+      var acc=el('div','perfil-acc');
+      if(p.proposer===F.uid&&!soyAdmin())acc.appendChild(boton(T('Cancelar mi propuesta','Cancel my proposal'),'btn',function(){cancelar(p);}));
+      else{
+        var mio=F.votes.find(function(v){return v.proposal_id===p.id&&v.user_id===F.uid;});
+        acc.appendChild(boton((soyAdmin()?T('Aprobar (decido yo)','Approve (admin)'):T('Aprobar','Approve')),'btn coral'+(mio&&mio.approve?' hecho':''),function(){votar(p,true);}));
+        acc.appendChild(boton((soyAdmin()?T('Rechazar (decido yo)','Reject (admin)'):T('Rechazar','Reject')),'btn'+(mio&&!mio.approve?' hecho':''),function(){votar(p,false);}));
+      }
+      caja.appendChild(acc);cont.appendChild(caja);
+    });
+    res.forEach(function(p){cont.appendChild(el('div','perfil-nota',(p.status==='approved'?'✓ ':'✕ ')+describir(p)));});
+  };
+
+  // ── Selector Mi plan / Plan familiar ──
+  window.opFamCtl=function(ctl){
+    if(!F.listo){cargarFam().then(function(){if(F.fam&&window.opPlanRecargar)window.opPlanRecargar();});}
+    if(!F.fam)return;
+    var m=window.opPlanGetModo();
+    var fila=el('div','fam-modo');
+    [['mio',T('Mi plan','My plan')],['familia',F.fam.name]].forEach(function(o){
+      var b=el('button','tchip'+(m===o[0]?' active':''),o[1]);b.type='button';
+      b.addEventListener('click',function(){if(m!==o[0]){recargar().then(function(){window.opPlanModo(o[0]);});}});
+      fila.appendChild(b);
+    });
+    ctl.insertBefore(fila,ctl.firstChild);
+  };
+
+  // ── Enviar receta a la familia ──
+  window.opEnviarReceta=function(id,nombre,fuente){
+    if(!F.fam){showToast(T('Primero creá o unite a un grupo familiar desde tu perfil.','Create or join a family group from your profile first.'));return;}
+    var m=window.opModal(T('Enviar a la familia: ','Send to family: ')+nombre);
+    var para=el('select','op-input');
+    var o=el('option',null,T('A todo el grupo','Whole group'));o.value='';para.appendChild(o);
+    F.members.filter(function(x){return x.user_id!==F.uid;}).forEach(function(x){var op=el('option',null,x.display_name);op.value=x.user_id;para.appendChild(op);});
+    var nota=el('input','op-input');nota.maxLength=200;nota.placeholder=T('Mensaje (opcional): “¿La hacemos el sábado?”','Message (optional)');
+    m.caja.appendChild(window.opCampo(T('Para','To'),para));m.caja.appendChild(window.opCampo(T('Mensaje','Message'),nota));
+    var ok=boton(T('Enviar','Send'),'btn coral full',async function(){
+      ok.disabled=true;
+      var r=await db().from('recipe_shares').insert({family_id:F.fam.id,to_user:para.value||null,source:fuente||'local',recipe_ref:String(id),recipe_name:nombre.slice(0,120),note:nota.value.trim()||null});
+      if(r.error){ok.disabled=false;showToast(errTxt(r.error));return;}
+      m.cerrar();showToast(T('¡Receta enviada!','Recipe sent!'));recargar();
+    });
+    m.caja.appendChild(ok);
+  };
+  var detalle=window.renderLocalDetalle;
+  window.renderLocalDetalle=function(){
+    detalle.apply(this,arguments);
+    var viejo=document.getElementById('fam-send-btn');if(viejo)viejo.parentNode.removeChild(viejo);
+    var ref=document.getElementById('remix-btn')||document.getElementById('prog-btn');if(!ref)return;
+    var id=currentRecipeId,r=receta(id);if(!r)return;
+    var b=el('button','btn solo-btn','👨‍👩‍👧 '+T('Enviar a mi familia','Send to my family'));b.type='button';b.id='fam-send-btn';
+    b.addEventListener('click',function(){window.opEnviarReceta(id,r.name,'local');});
+    ref.parentNode.insertBefore(b,ref.nextSibling);
+  };
+
+  // ── Sección “Mi familia” del perfil ──
+  function inputTxt(ph,val,max){var i=el('input','op-input');i.type='text';i.placeholder=ph;i.maxLength=max||40;if(val)i.value=val;return i;}
+  window.opFamiliaPerfil=function(cont){
+    cont.textContent=T('Cargando…','Loading…');
+    cargarFam().then(function(){pintarPerfil(cont);});
+  };
+  function pintarPerfil(cont){
+    cont.textContent='';
+    if(!F.fam){
+      cont.appendChild(el('div','perfil-nota',T('Armá un grupo para compartir el planificador, la lista de compras, el inventario y las recetas con tu familia o con quienes cocinan con vos.','Create a group to share the planner, shopping list, inventory and recipes.')));
+      var nom=inputTxt(T('Nombre del grupo (ej. Casa Osuna)','Group name'),'',40);
+      var yoN=inputTxt(T('Cómo te ven los demás','Your display name'),nombreUsuario(),30);
+      cont.appendChild(campoSimple(T('Nombre del grupo','Group name'),nom));
+      cont.appendChild(campoSimple(T('Tu nombre en el grupo','Your name in the group'),yoN));
+      cont.appendChild(boton(T('Crear grupo (voy a ser el administrador)','Create group (I will be admin)'),'btn coral',async function(){
+        if(nom.value.trim().length<2||!yoN.value.trim()){showToast(T('Poné un nombre para el grupo y el tuyo.','Fill in both names.'));return;}
+        var r=await db().rpc('family_create',{p_name:nom.value,p_display:yoN.value});
+        if(r.error){showToast(errTxt(r.error));return;}
+        await recargar();pintarPerfil(cont);showToast(T('¡Grupo creado! Compartí el código para invitar.','Group created! Share the code.'));
+      }));
+      cont.appendChild(el('div','perfil-sep',T('— o —','— or —')));
+      var cod=inputTxt(T('Código de invitación (6 letras)','Invite code'),'',8);cod.style.textTransform='uppercase';
+      cont.appendChild(campoSimple(T('Código que te pasaron','Code you received'),cod));
+      cont.appendChild(boton(T('Unirme al grupo','Join group'),'btn',async function(){
+        if(cod.value.trim().length<4||!yoN.value.trim()){showToast(T('Escribí el código y tu nombre.','Enter the code and your name.'));return;}
+        var r=await db().rpc('family_join',{p_code:cod.value,p_display:yoN.value});
+        if(r.error){showToast(errTxt(r.error));return;}
+        await recargar();pintarPerfil(cont);showToast(T('¡Ya sos parte del grupo!','You joined the group!'));
+      }));
+      return;
+    }
+    var f=F.fam;
+    cont.appendChild(el('div','perfil-nombre fam-nombre',f.name));
+    if(soyAdmin()){
+      var c=el('div','fam-codigo');c.appendChild(el('span','perfil-nota',T('Código para invitar','Invite code')));c.appendChild(el('b','fam-cod',f.invite_code));
+      cont.appendChild(c);
+      var ac=el('div','perfil-acc');
+      var txt=T('Sumate a mi grupo en OP Cocina con el código ','Join my group in OP Cocina with code ')+f.invite_code+': https://brayanosuna-source.github.io/mise-app/';
+      ac.appendChild(boton('WhatsApp','btn',function(){window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');}));
+      ac.appendChild(boton(T('Copiar','Copy'),'btn',function(){try{navigator.clipboard.writeText(txt);showToast(T('Copiado','Copied'));}catch(e){showToast(f.invite_code);}}));
+      ac.appendChild(boton(T('Código nuevo','New code'),'btn',async function(){
+        var r=await db().rpc('family_new_code');if(r.error){showToast(errTxt(r.error));return;}
+        await recargar();pintarPerfil(cont);showToast(T('El código anterior dejó de funcionar.','The old code no longer works.'));
+      }));
+      cont.appendChild(ac);
+    }else cont.appendChild(el('div','perfil-nota',T('Administra el plan: ','Plan admin: ')+nombreDe(f.admin_id)));
+    cont.appendChild(el('div','perfil-sub',T('Miembros','Members')));
+    F.members.forEach(function(m){
+      var fila=el('div','perfil-app');
+      var t=el('div',null);t.appendChild(el('b',null,m.display_name+(m.user_id===F.uid?T(' (vos)',' (you)'):'')));
+      t.appendChild(el('div','perfil-nota',m.role==='admin'?T('Administrador','Admin'):T('Miembro','Member')));fila.appendChild(t);
+      if(soyAdmin()&&m.user_id!==F.uid){
+        var a=el('div','perfil-acc');
+        a.appendChild(boton(T('Hacer admin','Make admin'),'btn',async function(){
+          var r=await db().rpc('family_transfer_admin',{p_user:m.user_id});if(r.error){showToast(errTxt(r.error));return;}
+          await recargar();pintarPerfil(cont);showToast(T('Ahora ','Now ')+m.display_name+T(' es quien decide el plan.',' decides the plan.'));
+        }));
+        var seguro=false,q=boton(T('Quitar','Remove'),'btn',async function(){
+          if(!seguro){seguro=true;q.textContent=T('¿Seguro? Tocá otra vez','Sure? Tap again');return;}
+          var r=await db().rpc('family_remove_member',{p_user:m.user_id});if(r.error){showToast(errTxt(r.error));return;}
+          await recargar();pintarPerfil(cont);
+        });
+        a.appendChild(q);fila.appendChild(a);
+      }
+      cont.appendChild(fila);
+    });
+    // Compartir lista e inventario
+    cont.appendChild(el('div','perfil-sub',T('Compartir con el grupo','Share with the group')));
+    [['op_fam_lista',T('Mi lista de compras','My shopping list')],['op_fam_inv',T('Mi inventario','My inventory')]].forEach(function(o){
+      var lab=el('label','fam-check');var ck=document.createElement('input');ck.type='checkbox';ck.checked=!!leer(flag(o[0]),false);
+      ck.addEventListener('change',function(){escribir(flag(o[0]),ck.checked);if(ck.checked)unirInicial(o[0]);else showToast(T('Dejaste de compartir. Tu copia se mantiene.','Stopped sharing. Your copy stays.'));});
+      lab.appendChild(ck);lab.appendChild(el('span',null,' '+o[1]));cont.appendChild(lab);
+    });
+    cont.appendChild(el('div','perfil-nota',T('Al activarlo se combinan tus datos con los del grupo y, desde ahí, cualquier cambio lo ven todos (gana el último en guardar).','When enabled, your data is merged with the group and changes are shared (last save wins).')));
+    // Recetas recibidas
+    var recibidas=F.shares.filter(function(s){return s.from_user!==F.uid&&(!s.to_user||s.to_user===F.uid);});
+    cont.appendChild(el('div','perfil-sub',T('Recetas que te enviaron','Recipes sent to you')));
+    var visto=leer('op_fam_visto',0);
+    if(!recibidas.length)cont.appendChild(el('div','perfil-nota',T('Todavía no te enviaron recetas.','Nothing yet.')));
+    recibidas.slice(0,15).forEach(function(s){
+      var fila=el('div','perfil-receta'+(new Date(s.created_at).getTime()>visto?' nueva':''));
+      fila.appendChild(el('b',null,s.recipe_name));
+      fila.appendChild(el('div','perfil-nota',T('De ','From ')+nombreDe(s.from_user)+(s.to_user?T(' (solo para vos)',' (just you)'):'')+(s.note?' · “'+s.note+'”':'')));
+      var a=el('div','perfil-acc');
+      if(s.source==='local'&&receta(s.recipe_ref)){
+        a.appendChild(boton(T('Ver receta','View'),'btn',function(){openLocalDetalle(Number(s.recipe_ref));}));
+        a.appendChild(boton(T('Programar','Schedule'),'btn',function(){opProgramar(Number(s.recipe_ref));}));
+      }else a.appendChild(boton(T('Ver en la comunidad','View in community'),'btn',function(){opIr('comunidad');}));
+      fila.appendChild(a);cont.appendChild(fila);
+    });
+    escribir('op_fam_visto',Date.now());actualizarPunto();
+    cont.appendChild(el('div','perfil-sep',''));
+    var seguro2=false,sal=boton(T('Salir del grupo','Leave group'),'btn',async function(){
+      if(!seguro2){seguro2=true;sal.textContent=T('¿Seguro? Tocá otra vez','Sure? Tap again');return;}
+      var r=await db().rpc('family_leave');if(r.error){showToast(errTxt(r.error));return;}
+      await recargar();if(window.opPlanModo)window.opPlanModo('mio');pintarPerfil(cont);
+    });
+    cont.appendChild(sal);
+  }
+  function campoSimple(lbl,nodo){var f=el('label','op-field');f.appendChild(el('span','op-field-lbl',lbl));f.appendChild(nodo);return f;}
+
+  // ── Lista de compras e inventario compartidos ──
+  var ult={shopping:null,inventory:null};
+  function glob(nombre){return nombre==='shopping'?shopList:invState;}
+  function poner(nombre,v){
+    if(nombre==='shopping'){shopList=v;if(typeof renderShop==='function')renderShop();}
+    else{invState=v;if(typeof renderInv==='function')renderInv();if(typeof renderMetrics==='function')renderMetrics();}
+  }
+  function flag(k){return k+'_'+(F.uid||'');}
+  function activo(nombre){return !!F.fam&&!!leer(flag(nombre==='shopping'?'op_fam_lista':'op_fam_inv'),false);}
+  async function empujar(nombre){
+    var v=glob(nombre),j=JSON.stringify(v),o={updated_by:F.uid,updated_at:new Date().toISOString()};o[nombre]=v;
+    var r=await db().from('family_data').update(o).eq('family_id',F.fam.id);
+    if(r.error){console.error(r.error);return;}
+    ult[nombre]=j;
+  }
+  async function traer(){
+    var r=await db().from('family_data').select('shopping,inventory').eq('family_id',F.fam.id).single();
+    if(r.error)return null;return r.data;
+  }
+  async function unirInicial(clave){
+    await cargarFam();if(!F.fam)return;
+    var nombre=clave==='op_fam_lista'?'shopping':'inventory',rd=await traer();if(!rd)return;
+    var remoto=rd[nombre]||[],local=glob(nombre).slice(),mezcla=remoto.slice();
+    function k(x){return nombre==='shopping'?String(x.name||'').toLowerCase().trim():String(x.id);}
+    var vistos={};remoto.forEach(function(x){vistos[k(x)]=1;});
+    local.forEach(function(x){if(!vistos[k(x)]){mezcla.push(x);vistos[k(x)]=1;}});
+    poner(nombre,mezcla);await empujar(nombre);
+    showToast(T('Ahora se comparte con el grupo.','Now shared with the group.'));
+  }
+  var ocupado=false;
+  async function ciclo(trayendo){
+    if(ocupado||!F.fam)return;ocupado=true;
+    try{
+      var rd=null;
+      for(var n of ['shopping','inventory']){
+        if(!activo(n))continue;
+        var j=JSON.stringify(glob(n));
+        if(ult[n]===null){ult[n]=j;}
+        if(j!==ult[n]){await empujar(n);continue;}
+        if(trayendo){
+          if(!rd)rd=await traer();
+          if(rd){var rj=JSON.stringify(rd[n]||[]);if(rj!==j){poner(n,rd[n]||[]);ult[n]=rj;}}
+        }
+      }
+    }catch(e){console.error(e);}
+    ocupado=false;
+  }
+  setInterval(function(){ciclo(false);},3000);
+  setInterval(function(){if(!document.hidden){ciclo(true);if(F.fam)recargar().then(function(){if(window.opPlanGetModo&&window.opPlanGetModo()==='familia'&&window.opPlanRecargar&&document.querySelector('#page-plan.active'))window.opPlanRecargar();});}},25000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){ciclo(true);if(yo())recargar();}});
+
+  // Cambio de sesión
+  var ultimoId=null;
+  setInterval(function(){
+    var u=yo(),id=u?u.id:null;
+    if(id!==ultimoId){ultimoId=id;ult.shopping=null;ult.inventory=null;F.listo=false;F.fam=null;F.cargando=null;if(window.opPlanGetModo&&window.opPlanGetModo()==='familia')window.opPlanModo('mio');if(id)cargarFam();else actualizarPunto();}
+  },1200);
 })();
 </script>
 </body>
