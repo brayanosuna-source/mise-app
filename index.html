@@ -665,6 +665,15 @@ body{padding:0}
 .ut-alt{color:var(--text2);font-size:12px}
 @keyframes utIn{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.ut-card{animation:none;opacity:1;transform:none}}
+
+.dsc-resumen{display:flex;gap:8px;margin-bottom:10px}
+.dsc-n{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-family:sans-serif}
+.dsc-n b{font-size:20px;color:var(--ink)}.dsc-n span{font-size:11px;color:var(--text3)}
+.dsc-n.hl{background:var(--ink)}.dsc-n.hl b,.dsc-n.hl span{color:var(--surface)}
+.dsc-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}.dsc-chips .tchip{flex:0 0 auto;white-space:nowrap}
+.dsc-cat{font:11px sans-serif;color:var(--text3)}
+.dsc-acc{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.dsc-mas{margin-top:12px}
 .fam-modo{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
 .fam-prop{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;background:var(--surface);color:var(--ink);font-family:sans-serif}
 .fam-prop-txt{font:600 14px sans-serif}
@@ -880,14 +889,14 @@ body{padding:0}
 <div id="page-recetas" class="page">
   <div class="sec-title" id="rec-title">Recetas</div>
   <div class="rec-tabs">
-    <button class="rec-tab active" id="tab-wish" onclick="showRecTab('wish',this)">Quiero cocinar esto</button>
-    <button class="rec-tab" id="tab-all" onclick="showRecTab('all',this)">Explorar todas</button>
+    <button class="rec-tab active" id="tab-all" onclick="showRecTab('all',this)">Explorar todas</button>
+    <button class="rec-tab" id="tab-wish" onclick="showRecTab('wish',this)">Quiero cocinar esto</button>
     <button class="rec-tab" id="tab-api" onclick="showRecTab('api',this)">Descubrí nuevas</button>
     <button class="rec-tab" id="tab-com" onclick="showRecTab('com',this)">Comunidad</button>
   </div>
-  <div id="rec-wish-content"></div>
+  <div id="rec-wish-content" style="display:none"></div>
   <div id="rec-com-content" style="display:none"></div>
-  <div id="rec-all-content" style="display:none">
+  <div id="rec-all-content" style="display:block">
     <div style="position:relative;margin-bottom:.75rem">
       <input class="inv-search" id="rall-search" type="text"
         placeholder="Buscar receta... (ej: milanesas, arroz, sopa)"
@@ -6036,6 +6045,104 @@ var opComi=1, opComiReceta=null;
     var c=caja(r);if(!c)return;
     base.parentNode.insertBefore(c,base.nextSibling);
   };
+})();
+</script>
+<script>
+// ── Descubrí nuevas: solo recetas del mundo que todavía NO están en OP ──
+(function(){
+  function es(){return appLang==='es';}
+  function T(a,b){return es()?a:b;}
+  function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;}
+  function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();}
+  var DIC={chicken:'pollo',beef:'carne',pork:'cerdo',lamb:'cordero',fish:'pescado',salmon:'salmon',tuna:'atun',shrimp:'camaron',prawn:'camaron',prawns:'camaron',cheese:'queso',egg:'huevo',eggs:'huevo',huevos:'huevo',potato:'papa',potatoes:'papa',papas:'papa',tomato:'tomate',rice:'arroz',soup:'sopa',salad:'ensalada',pie:'tarta',tart:'tarta',cake:'torta',bread:'pan',sandwich:'sandwich',burger:'hamburguesa',hamburguesas:'hamburguesa',pasta:'pasta',noodles:'fideos',noodle:'fideos',stew:'estofado',curry:'curry',roast:'asado',grilled:'grill',fried:'frito',baked:'horno',pancakes:'panqueque',pancake:'panqueque',panqueques:'panqueque',waffles:'waffle',pudding:'budin',cookies:'cookie',cookie:'cookie',brownies:'brownie',pizza:'pizza',tacos:'taco',taco:'taco',empanadas:'empanada',empanada:'empanada',lentils:'lenteja',lentejas:'lenteja',beans:'poroto',bean:'poroto',mushroom:'champinon',mushrooms:'champinon',hongos:'champinon',champinones:'champinon',spinach:'espinaca',carrot:'zanahoria',onion:'cebolla',garlic:'ajo',lemon:'limon',apple:'manzana',banana:'banana',chocolate:'chocolate',cream:'crema',butter:'manteca',milk:'leche',ice:'helado',sausage:'salchicha',bacon:'panceta',ham:'jamon',turkey:'pavo',duck:'pato',pasta:'pasta',lasagne:'lasagna',lasagna:'lasagna',risotto:'risotto',omelette:'tortilla',omelet:'tortilla',tortilla:'tortilla',crepes:'crepe',crepe:'crepe',dumplings:'empanadilla',kebab:'brocheta',meatballs:'albondiga',meatball:'albondiga',albondigas:'albondiga',milanesas:'milanesa',milanesa:'milanesa',tostadas:'tostada',tostada:'tostada',sopas:'sopa',ensaladas:'ensalada',tortas:'torta',tartas:'tarta',cookies:'cookie'};
+  var VACIAS={de:1,la:1,el:1,los:1,las:1,al:1,a:1,con:1,y:1,en:1,del:1,and:1,with:1,the:1,of:1,in:1,style:1,estilo:1,casero:1,casera:1,caseras:1,caseros:1,classic:1,clasico:1,clasica:1,easy:1,simple:1,traditional:1,tradicional:1,recipe:1,receta:1};
+  function toks(n){
+    return norm(n).split(' ').map(function(w){if(DIC[w])return DIC[w];return w.replace(/(es|s)$/,function(x,y){return w.length>4?'':x;});}).filter(function(w){return w&&!VACIAS[w]&&w.length>1;});
+  }
+  var idxApp=null;
+  function indice(){
+    idxApp=(window.LOCAL_RECIPES||[]).map(function(r){return {n:norm(r.name),t:toks(r.name)};});
+  }
+  function yaEsta(nombre){
+    var n=norm(nombre),t=toks(nombre);if(!t.length)return false;
+    for(var i=0;i<idxApp.length;i++){
+      var a=idxApp[i];
+      if(a.n===n)return true;
+      if(!a.t.length)continue;
+      var comun=t.filter(function(w){return a.t.indexOf(w)>=0;}).length;
+      var menor=Math.min(t.length,a.t.length);
+      if(comun>=2&&comun/menor>=0.99)return true;
+      if(comun&&menor===1&&t.length===1&&a.t.length===1)return true;
+      if(comun===t.length&&t.length>=2)return true;
+    }
+    return false;
+  }
+  var CAT_ES={Beef:'Carne',Chicken:'Pollo',Dessert:'Postres',Lamb:'Cordero',Miscellaneous:'Variado',Pasta:'Pasta',Pork:'Cerdo',Seafood:'Mariscos',Side:'Guarniciones',Starter:'Entradas',Vegan:'Vegano',Vegetarian:'Vegetariano',Breakfast:'Desayuno',Goat:'Cabra'};
+  var KEY='op_mealdb_idx_v1',UN_DIA=864e5;
+  async function bajar(){
+    try{var c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&Date.now()-c.t<UN_DIA&&c.l&&c.l.length)return c.l;}catch(e){}
+    var cats=(await (await fetch('https://www.themealdb.com/api/json/v1/1/list.php?c=list')).json()).meals||[];
+    var res=await Promise.all(cats.map(function(c){return fetch('https://www.themealdb.com/api/json/v1/1/filter.php?c='+encodeURIComponent(c.strCategory)).then(function(r){return r.json();}).then(function(j){return (j.meals||[]).map(function(m){return {id:m.idMeal,name:m.strMeal,thumb:m.strMealThumb,cat:c.strCategory};});}).catch(function(){return [];});}));
+    var l=[].concat.apply([],res);
+    try{localStorage.setItem(KEY,JSON.stringify({t:Date.now(),l:l}));}catch(e){}
+    return l;
+  }
+  var estado={lista:[],faltan:[],total:0,cat:'all',n:12,loading:false};
+  function barajar(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  async function cargar(){
+    var cont=document.getElementById('api-cards');if(!cont)return;
+    if(estado.loading)return;estado.loading=true;
+    cont.textContent='';
+    var lb=el('div','loading-box');lb.appendChild(el('div','spinner'));lb.appendChild(el('div',null,T('Buscando recetas que todavía no tenemos…','Looking for recipes we do not have yet…')));cont.appendChild(lb);
+    try{
+      indice();
+      estado.lista=await bajar();
+      estado.total=estado.lista.length;
+      estado.faltan=barajar(estado.lista.filter(function(m){return !yaEsta(m.name);}));
+      estado.n=12;
+      pintar();
+    }catch(e){cont.textContent='';cont.appendChild(el('div','empty',T('No se pudo cargar. Probá de nuevo en un rato.','Could not load. Try again later.')));}
+    estado.loading=false;
+  }
+  function pintar(){
+    var cont=document.getElementById('api-cards');if(!cont)return;cont.textContent='';
+    var hint=document.getElementById('api-hint');
+    if(hint)hint.textContent=T('Recetas del mundo que todavía no están en OP. Pedí las que quieras y las sumamos primero.','World recipes not in OP yet. Request the ones you like.');
+    var resumen=el('div','dsc-resumen');
+    [[estado.total,T('en el mundo','worldwide')],[estado.total-estado.faltan.length,T('ya en OP','already in OP')],[estado.faltan.length,T('nuevas','new')]].forEach(function(p,i){var c=el('div','dsc-n'+(i===2?' hl':''));c.appendChild(el('b',null,String(p[0])));c.appendChild(el('span',null,p[1]));resumen.appendChild(c);});
+    cont.appendChild(resumen);
+    var cats={};estado.faltan.forEach(function(m){cats[m.cat]=(cats[m.cat]||0)+1;});
+    var chips=el('div','dsc-chips');
+    function chip(k,txt){var b=el('button','tchip'+(estado.cat===k?' active':''),txt);b.type='button';b.addEventListener('click',function(){estado.cat=k;estado.n=12;pintar();});chips.appendChild(b);}
+    chip('all',T('Todas','All'));Object.keys(cats).sort().forEach(function(k){chip(k,(CAT_ES[k]||k)+' · '+cats[k]);});
+    cont.appendChild(chips);
+    var lista=estado.faltan.filter(function(m){return estado.cat==='all'||m.cat===estado.cat;});
+    if(!lista.length){cont.appendChild(el('div','empty',T('No hay recetas nuevas en esta categoría.','Nothing new here.')));return;}
+    var grid=el('div','cards');
+    lista.slice(0,estado.n).forEach(function(m){
+      var c=el('div','card dsc-card');
+      var im=document.createElement('img');im.className='card-img';im.loading='lazy';im.alt=m.name;im.src=m.thumb+'/preview';im.addEventListener('error',function(){im.style.display='none';});c.appendChild(im);
+      var top=el('div','card-top');top.appendChild(el('div','card-name',m.name));c.appendChild(top);
+      var meta=el('div','card-meta');meta.appendChild(el('span','p-api','TheMealDB'));meta.appendChild(el('span','dsc-cat',CAT_ES[m.cat]||m.cat));c.appendChild(meta);
+      var pedir=el('button','btn coral dsc-pedir','➕ '+T('Pedir que la sumen','Request it'));pedir.type='button';pedir.addEventListener('click',function(){opSolicitar(m.name);});
+      var ver=el('button','btn dsc-ver',T('Ver cómo es','Preview'));ver.type='button';
+      ver.addEventListener('click',async function(){
+        ver.disabled=true;
+        try{var j=await (await fetch('https://www.themealdb.com/api/json/v1/1/lookup.php?i='+m.id)).json();var meal=j.meals&&j.meals[0];if(meal){apiMealsCache[meal.idMeal]=meal;openApiDetalle(meal.idMeal);}}catch(e){showToast(T('Sin conexión','Offline'));}
+        ver.disabled=false;
+      });
+      var fila=el('div','dsc-acc');fila.appendChild(pedir);fila.appendChild(ver);c.appendChild(fila);
+      grid.appendChild(c);
+    });
+    cont.appendChild(grid);
+    if(lista.length>estado.n){var mas=el('button','btn full dsc-mas',T('Ver más ('+(lista.length-estado.n)+')','Show more ('+(lista.length-estado.n)+')'));mas.type='button';mas.addEventListener('click',function(){estado.n+=12;pintar();});cont.appendChild(mas);}
+  }
+  window.loadRandomMeals=cargar;
+  window.opDescubrirYaEsta=yaEsta;
+  var rb=document.getElementById('api-random-btn');if(rb)rb.textContent=T('Mezclar','Shuffle');
+  var sb=document.getElementById('api-search');
+  if(sb){var fila=sb.parentNode;sb.style.display='none';var bs=document.getElementById('api-search-btn');if(bs)bs.style.display='none';}
+  var tb=document.getElementById('tab-api');if(tb)tb.textContent=T('Descubrí nuevas','Discover new');
 })();
 </script>
 </body>
