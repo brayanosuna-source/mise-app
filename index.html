@@ -421,7 +421,7 @@ body{padding:0}
 #page-cocina .cards{grid-template-columns:1fr;gap:34px;margin-bottom:34px}
 #page-cocina .rcard{background:none;border:none;padding:0;overflow:visible;border-radius:0}
 .rcard .rc-body{margin:6px 0 16px;min-height:236px}
-.rcard .rc-stats{flex-basis:90px;gap:16px}
+.rcard .rc-stats{flex-basis:108px;gap:16px}
 .rcard .rc-body .plate{max-width:240px;margin-right:-34px}
 .rcard .card-name{font-size:26px}
 .rc-sub{font:13px sans-serif;color:var(--text2);margin-top:4px}
@@ -1986,13 +1986,18 @@ function renderMetrics(){
 function opPorTiempo(l){var m=window.opTiempo;return m?l.filter(function(r){return r.tiempo_min&&r.tiempo_min<=m;}):l;}
 function opTiempoTxt(m){if(!m)return '—';if(m<60)return m+' min';var h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+r:'');}
 function opTiempoInfo(r){return (window.OPR&&window.OPR.tiempos)?window.OPR.tiempos(r):{total:r.tiempo_min||0,reposo:0,activo:r.tiempo_min||0};}
-// Aclara que parte del tiempo es de espera (el usuario no tiene que estar presente)
-function opTiempoSub(r,sep){
-  var t=opTiempoInfo(r);if(!(t.reposo>0))return '';var es=appLang!=='en',p=[];
-  if(t.activo>0)p.push(opTiempoTxt(t.activo)+(es?' activos':' hands-on'));
-  p.push(opTiempoTxt(t.reposo)+(es?' reposo':' resting'));
-  return '<em class="rc-t">'+p.join(sep||'<br>')+'</em>';
+// Desglosa el tiempo total en preparacion, coccion, horneado y reposo (solo si hay algo que aclarar)
+function opTiempoPartes(r){
+  var d=(window.OPR&&window.OPR.desglose)?window.OPR.desglose(r):null,es=appLang!=='en',o=[];
+  if(!d||!(d.coccion+d.horneado+d.reposo>0))return o;
+  if(d.preparacion>0)o.push([es?'Prep.':'Prep',d.preparacion]);
+  if(d.coccion>0)o.push([es?'Cocción':'Cooking',d.coccion]);
+  if(d.horneado>0)o.push([es?'Horneado':'Baking',d.horneado]);
+  if(d.reposo>0)o.push([es?'Reposo':'Resting',d.reposo]);
+  return o;
 }
+function opTiempoPlano(r){return opTiempoPartes(r).map(function(x){return x[0]+' '+opTiempoTxt(x[1]);}).join(' · ');}
+function opTiempoSub(r,sep){var p=opTiempoPartes(r);return p.length?'<em class="rc-t">'+opTiempoPlano(r).split(' · ').join(sep||'<br>')+'</em>':'';}
 function renderCocina(){
   renderMetrics();
   document.getElementById('filter-all').textContent=s('filter_all');
@@ -2293,7 +2298,7 @@ function renderLocalDetalle(){
     '<div class="pb-num">'+currentPorciones+'</div>'+
     '<div class="pb-word">'+(currentPorciones===1?s('porcion'):s('porciones'))+'</div>'+
     '<button class="pb-btn" onclick="cambiarPorciones(1)" '+(currentPorciones>=20?'disabled':'')+'>+</button></div></div>'+
-    '<div class="por-row"><span>'+(appLang==='es'?'Tiempo':'Time')+'</span><span>'+opTiempoTxt(r.tiempo_min)+'</span></div>'+(opTiempoInfo(r).reposo>0?'<div class="por-row" style="padding-bottom:6px"><span>'+(appLang==='es'?'Desglose':'Breakdown')+'</span><span>'+opTiempoSub(r,' · ')+'</span></div><div style="font:12px sans-serif;opacity:.85;padding-bottom:14px">'+(appLang==='es'?'En el reposo no tienes que estar ahí: puedes hacer otras cosas.':'While it rests you do not need to be there: you can do other things.')+'</div>':'')+
+    '<div class="por-row"><span>'+(appLang==='es'?'Tiempo':'Time')+'</span><span>'+opTiempoTxt(r.tiempo_min)+'</span></div>'+(opTiempoPartes(r).length?'<div class="por-row" style="padding-bottom:6px"><span>'+(appLang==='es'?'Desglose':'Breakdown')+'</span><span>'+opTiempoSub(r,' · ')+'</span></div>'+(opTiempoInfo(r).reposo>0?'<div style="font:12px sans-serif;opacity:.85;padding-bottom:14px">'+(appLang==='es'?'En el reposo no tienes que estar ahí: puedes hacer otras cosas.':'While it rests you do not need to be there: you can do other things.')+'</div>':'')+'':'')+
     '<div class="por-row"><span>'+(appLang==='es'?'Por porción':'Per serving')+'</span><span>'+Math.round(r.nut.kcal)+' kcal · '+Math.round(r.nut.prot)+' g prot</span></div>'+
     '<button type="button" class="ver-btn" onclick="document.querySelector(\x27#page-detalle .ing-box\x27).scrollIntoView({behavior:\x27smooth\x27})">'+(appLang==='es'?'Ver ingredientes y pasos':'See ingredients and steps')+'</button>'+
     '</div><div>'+
@@ -3833,7 +3838,7 @@ function comTarjeta(r,lista,recargar){
   var cab=comEl('div','com-card-head',null,c);
   comEl('h3','',r.name,cab);
   if(Number(st.n_stars)>=3&&Number(st.avg_stars)>=4)comEl('span','com-badge','⭐ Destacada',cab);
-  comEl('div','com-meta','Por '+r.author+' · '+r.cat+' · '+r.porciones+' porciones'+(r.tiempo_min?' · '+r.tiempo_min+' min'+(window.opTiempoInfo&&opTiempoInfo(r).reposo>0?' ('+opTiempoInfo(r).activo+' activos + '+opTiempoInfo(r).reposo+' reposo)':''):''),c);
+  comEl('div','com-meta','Por '+r.author+' · '+r.cat+' · '+r.porciones+' porciones'+(r.tiempo_min?' · '+r.tiempo_min+' min'+(window.opTiempoPartes&&opTiempoPartes(r).length?' ('+opTiempoPlano(r)+')':''):''),c);
   if(r.remix_of){
     var base=comEstado.recetas.find(function(x){return x.id===r.remix_of;});
     comEl('div','com-remix-tag','🔀 Remix'+(base?' de "'+base.name+'" ('+base.author+')':''),c);
@@ -7139,9 +7144,20 @@ var opComi=1, opComiReceta=null;
   var REPOSO=/repos|enfri|marin|leud|descans|heladera|refriger|macer|congel|fermen|remoj|cuaj/i;
   function tiempos(r){ // total, parte en reposo (espera sin hacer nada) y parte activa
     var tot=r.tiempo_min||0,rep=0;
-    (r.pasos||r.steps||[]).forEach(function(p){if(p&&p.timer>0&&REPOSO.test(p.titulo||''))rep+=Math.round(p.timer/60);});
+    (r.pasos||r.steps||[]).forEach(function(p){if(p&&p.timer>0&&REPOSO.test(p.titulo||'')&&!/horne|hornea|gratin|horno/i.test(p.titulo||''))rep+=Math.round(p.timer/60);});
     rep=Math.min(rep,tot);
     return {total:tot,reposo:rep,activo:tot-rep};
+  }
+  var HORNEO=/horne|hornea|gratin|horno/i,COCCION=/cocin|coc[eé](?![a-záéíóúñ])|cuec|herv|fre[ií]|fri[eé]|sofre|sofrit|(?<![a-záéíóúñ])sell[aá]|(?<![a-záéíóúñ])dor[eé]|(?<![a-záéíóúñ])as[aá](?![a-záéíóúñ])|parrill|guis|estof|escalf|plancha|vapor|salte|reduc|brase|hume|tost[aá]|sum[aá]|agreg[aá]|termin[aá]|unific|dales vuelta/i;
+  function desglose(r){ // preparacion (lo que sobra), coccion, horneado y reposo, a partir de los pasos con temporizador
+    var tot=r.tiempo_min||0,rep=tiempos(r).reposo,hor=0,coc=0;
+    (r.pasos||r.steps||[]).forEach(function(p){
+      if(!p||!(p.timer>0))return;var ti=p.titulo||'',m=Math.round(p.timer/60);
+      if(REPOSO.test(ti)&&!HORNEO.test(ti))return;
+      if(HORNEO.test(ti))hor+=m;else if(COCCION.test(ti))coc+=m;
+    });
+    hor=Math.min(hor,tot-rep);coc=Math.min(coc,tot-rep-hor);
+    return {total:tot,preparacion:tot-rep-hor-coc,coccion:coc,horneado:hor,reposo:rep};
   }
   function completar(listos,parciales,min,max){ // recetas a las que les faltan pocos ingredientes, para poder girar con >= min
     if((listos||[]).length>=min)return [];
@@ -7163,7 +7179,7 @@ var opComi=1, opComiReceta=null;
     return k;
   }
   function sinGanadora(lista,g){return lista.filter(function(r){return r!==g;});}
-  var OPR={pesos:pesos,elegir:elegir,rotacionAbanico:rotacionAbanico,indiceAbanico:indiceAbanico,posiciones:posiciones,deltaGiro:deltaGiro,completar:completar,tiempos:tiempos,norm:norm,armarManifiesto:armarManifiesto,muestrear:muestrear,sinGanadora:sinGanadora};
+  var OPR={pesos:pesos,elegir:elegir,rotacionAbanico:rotacionAbanico,indiceAbanico:indiceAbanico,posiciones:posiciones,deltaGiro:deltaGiro,completar:completar,tiempos:tiempos,desglose:desglose,norm:norm,armarManifiesto:armarManifiesto,muestrear:muestrear,sinGanadora:sinGanadora};
   if(typeof module!=='undefined'&&module.exports)module.exports=OPR;
   if(typeof root!=='undefined'&&root)root.OPR=OPR;
 })(typeof window!=='undefined'?window:undefined);
@@ -7258,7 +7274,7 @@ var opComi=1, opComiReceta=null;
     ov.querySelector('.rl-back').addEventListener('click',function(){cerrar();});
     var chips=ov.querySelector('.rl-chips'),body=ov.querySelector('.rl-stage'),ctl=ov.querySelector('.rl-ctl'),glow=ov.querySelector('.rl-glow');
     MOM.forEach(function(m){var b=D.createElement('button');b.type='button';b.className='rl-chip'+(m[0]===mom?' on':'');b.textContent=T(m[1],m[2]);b.dataset.m=m[0];
-      b.addEventListener('click',function(){if(girando)return;mom=m[0];[].forEach.call(chips.children,function(c){c.classList.toggle('on',c.dataset.m===mom);});montar();});chips.appendChild(b);});
+      b.addEventListener('click',function(){mom=m[0];[].forEach.call(chips.children,function(c){c.classList.toggle('on',c.dataset.m===mom);});montar();});chips.appendChild(b);});
 
     function ajustar(t,maxW,maxL){ // parte el texto en lineas que caben en maxW
       var pal=String(t).split(/\s+/),ls=[],cur='';
@@ -7293,9 +7309,10 @@ var opComi=1, opComiReceta=null;
         var ls=ajustar(r.name,cw-22,3),lh=fs*1.18,y0=y+ch-16-(ls.length-1)*lh;
         ctx.fillStyle=(im||oscuro)?'#FBF7EC':'#1A1A1A';
         ls.forEach(function(l,k){ctx.fillText(l,0,y0+k*lh);});
-        var tm=tiempo(r),tp=OPR.tiempos(r),py=y+12,pf=Math.max(12,Math.round(cw*.07));
+        var tm=tiempo(r),dd=OPR.desglose(r),py=y+12,pf=Math.max(12,Math.round(cw*.07));
         if(tm){py+=pastilla(tm,py,'rgba(20,20,20,.9)','#FBF7EC',Math.round(pf*1.12))+6;}
-        if(tp.reposo>0&&W.opTiempoTxt){py+=pastilla(W.opTiempoTxt(tp.reposo)+' '+T('de reposo','resting'),py,'#EFDFC2','#1A1A1A',pf)+6;}
+        var sec=[];if(dd.coccion>0)sec.push(T('Cocción ','Cooking ')+W.opTiempoTxt(dd.coccion));if(dd.horneado>0)sec.push(T('Horneado ','Baking ')+W.opTiempoTxt(dd.horneado));if(dd.reposo>0)sec.push(T('Reposo ','Resting ')+W.opTiempoTxt(dd.reposo));
+        if(W.opTiempoTxt)sec.slice(-2).forEach(function(t2){py+=pastilla(t2,py,'#EFDFC2','#1A1A1A',pf)+6;});
         var fl=faltaDe[r.id];
         if(fl){pastilla(T('Falta ','Missing ')+fl.length,py,'#C8553D','#FBF7EC',pf);}
         if(gana>=0&&!ganad){ctx.fillStyle='rgba(10,10,10,.62)';ctx.fillRect(x,y,cw,ch);}
@@ -7310,14 +7327,14 @@ var opComi=1, opComiReceta=null;
       if(cv&&cv.parentNode)cv.parentNode.dataset.ids=panel.map(function(r){return r.id;}).join(',');
     }
     function montar(){
-      cancelAnimationFrame(anim);body.innerHTML='';ctl.innerHTML='';rot=0;gana=-1;cv=null;ctx=null;
+      cancelAnimationFrame(anim);girando=false;body.innerHTML='';ctl.innerHTML='';rot=0;gana=-1;cv=null;ctx=null;
       pool=candidatas(mom);faltaDe={};
       (function(){var cp=casiListas(mom),ex=OPR.completar(pool,cp.map(function(c){return {r:c.r,faltan:c.faltan};}),2,4);
         ex.forEach(function(r){var c=cp.filter(function(x){return x.r===r;})[0];faltaDe[r.id]=c.nombres;pool.push(r);});})();
       venc=W.opVencimientos?W.opVencimientos():[];
       if(!pool.length){var e=D.createElement('div');e.className='rl-empty';e.textContent=T('Con tu inventario actual no hay recetas listas ni casi listas para este momento. Agrega ingredientes o prueba con otro momento del día.','No complete recipes for this moment with your current inventory. Add ingredients or try another moment.');body.appendChild(e);return;}
       CW=Math.min(W.innerWidth,460);S=CW;
-      var presup=(W.innerHeight||800)-56-34-350; // alto que queda para el abanico
+      var presup=(W.innerHeight||800)-56-34-360; // alto que queda para el abanico
       cw=Math.round(Math.min(CW*.58,Math.max(160,(presup-110)/1.5)));ch=Math.round(cw*1.5);
       RC=Math.round(CW*1.05);STEP=(cw*.8)/RC;VENT=Math.asin(Math.min(1,(CW/2+cw*.6)/RC))+.15;CH=ch+110;PY=CH/2+RC;dpr=Math.min(2,W.devicePixelRatio||1);
       var wrap=D.createElement('div');wrap.className='rl-wrap';wrap.style.cssText='width:'+CW+'px;height:'+CH+'px';
@@ -7350,11 +7367,11 @@ var opComi=1, opComiReceta=null;
           var por=pes.filter(function(x){return x.receta===ganadora;})[0].peso>1;
           res.className='rl-res';
           res.innerHTML=(por?'<span class="rl-tag">'+T('Usa ingredientes por vencer','Uses ingredients about to expire')+'</span>':'')+'<h4></h4><p class="rl-i"></p><div class="b"></div>';
-          var f=fotos[ganadora.id];if(f){var th=D.createElement('img');th.className='th';th.alt='';th.src=f.src;res.insertBefore(th,res.firstChild);}
+          
           res.querySelector('h4').textContent=ganadora.name;
           res.querySelector('.rl-i').textContent=[tiempo(ganadora)?'⏱ '+tiempo(ganadora):'',(ganadora.cats||[ganadora.cat]).join(' · '),ganadora.nut&&ganadora.nut.kcal?Math.round(ganadora.nut.kcal)+' kcal':''].filter(Boolean).join(' · ');
-          var tp=OPR.tiempos(ganadora);
-          if(tp.reposo>0&&W.opTiempoTxt){var rp=D.createElement('p');rp.className='rl-rep';rp.style.cssText='font-weight:700;margin-top:-4px';rp.textContent=(tp.activo>0?W.opTiempoTxt(tp.activo)+' '+T('activos','hands-on')+' + ':'')+W.opTiempoTxt(tp.reposo)+' '+T('de reposo','resting');res.insertBefore(rp,res.querySelector('.b'));}
+          var plano=W.opTiempoPlano?W.opTiempoPlano(ganadora):'';
+          if(plano){var rp=D.createElement('p');rp.className='rl-rep';rp.style.cssText='font-weight:700;margin-top:-4px';rp.textContent=plano;res.insertBefore(rp,res.querySelector('.b'));}
           var fg=faltaDe[ganadora.id];
           if(fg){var fp=D.createElement('p');fp.style.cssText='color:#8F3B22;font-weight:700';fp.textContent=T('Te falta: ','Missing: ')+fg.join(', ');res.insertBefore(fp,res.querySelector('.b'));}
           var b=res.querySelector('.b'),a=D.createElement('button');a.type='button';a.textContent=T('A la cocina','Cook it');a.addEventListener('click',function(){cerrar();W.openLocalDetalle(ganadora.id);});b.appendChild(a);
