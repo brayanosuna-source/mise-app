@@ -4491,13 +4491,15 @@ var opComi=1, opComiReceta=null;
   window.opFav=function(id){toggleLocalWish(id);opCorazones();};
   window.opALista=function(id){
     var r=LOCAL_RECIPES.find(function(x){return x.id===id;});if(!r)return;
-    var faltan=calcStatus(r).miss,n=0;
-    faltan.forEach(function(m){
-      var nombre=getName(m.id);
-      if(shopList.some(function(x){return !x.checked&&x.name.toLowerCase()===nombre.toLowerCase();}))return;
-      accumulateShopItem(nombre,Math.ceil((m.needed||m.qty)-(m.avail||0)),m.unit,m.id);n++;
-    });
-    showToast(!faltan.length?(es()?'Ya tienes todo en tu inventario':'You already have everything'):n?n+' '+s('ing_agregados'):(es()?'Ya estaban en tu lista':'Already on your list'));
+    // veces que se agrego cada receta a la lista (se reinicia al vaciarla): desde la 2.ª se suma otra tanda completa
+    var veces={};try{veces=JSON.parse(localStorage.getItem('op_lista_veces'))||{};}catch(e){}
+    if(!shopList.some(function(x){return !x.checked;}))veces={};
+    var rep=(veces[id]||0)>=1,n=0,faltan=calcStatus(r).miss;
+    if(rep){r.ings.forEach(function(ing){accumulateShopItem(getName(ing.id),Math.ceil(ing.qty),ing.unit,ing.id);n++;});}
+    else{faltan.forEach(function(m){accumulateShopItem(getName(m.id),Math.ceil((m.needed||m.qty)-(m.avail||0)),m.unit,m.id);n++;});}
+    if(n)veces[id]=(veces[id]||0)+1;
+    try{localStorage.setItem('op_lista_veces',JSON.stringify(veces));}catch(e){}
+    showToast(!n?(es()?'Ya tienes todo en tu inventario':'You already have everything'):rep?(es()?'Otra tanda agregada (x'+veces[id]+'): '+n+' ingredientes':'Another batch added (x'+veces[id]+'): '+n+' ingredients'):n+' '+s('ing_agregados'));
     renderShop();
   };
 
@@ -7124,6 +7126,10 @@ var opComi=1, opComiReceta=null;
     }
     return out.sort(function(a,b){return a.th-b.th;});
   }
+  function completar(listos,parciales,min,max){ // recetas a las que les faltan pocos ingredientes, para poder girar con >= min
+    if((listos||[]).length>=min)return [];
+    return (parciales||[]).slice().sort(function(a,b){return a.faltan-b.faltan;}).slice(0,max).map(function(x){return x.r;});
+  }
   function deltaGiro(ini,obj,span,vueltas){return mod(obj-ini,span)+vueltas*span;}
   // Fotos: se emparejan por nombre sin tildes, mayusculas, espacios ni guiones
   function norm(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');}
@@ -7140,7 +7146,7 @@ var opComi=1, opComiReceta=null;
     return k;
   }
   function sinGanadora(lista,g){return lista.filter(function(r){return r!==g;});}
-  var OPR={pesos:pesos,elegir:elegir,rotacionAbanico:rotacionAbanico,indiceAbanico:indiceAbanico,posiciones:posiciones,deltaGiro:deltaGiro,norm:norm,armarManifiesto:armarManifiesto,muestrear:muestrear,sinGanadora:sinGanadora};
+  var OPR={pesos:pesos,elegir:elegir,rotacionAbanico:rotacionAbanico,indiceAbanico:indiceAbanico,posiciones:posiciones,deltaGiro:deltaGiro,completar:completar,norm:norm,armarManifiesto:armarManifiesto,muestrear:muestrear,sinGanadora:sinGanadora};
   if(typeof module!=='undefined'&&module.exports)module.exports=OPR;
   if(typeof root!=='undefined'&&root)root.OPR=OPR;
 })(typeof window!=='undefined'?window:undefined);
@@ -7191,6 +7197,17 @@ var opComi=1, opComiReceta=null;
       }catch(e){return false;}
     });
   }
+  var faltaDe={}; // id receta -> nombres de lo que falta, solo para las que completan la ruleta
+  function casiListas(mom){
+    return (W.LOCAL_RECIPES||[]).map(function(r){
+      try{
+        if(W.isAllergyBlocked(r)||W.isDietBlocked(r))return null;
+        if(mom!=='all'&&(r.cats||[r.cat]).indexOf(mom)<0)return null;
+        var st=W.calcStatus(r);if(st.status!=='partial'||!st.miss.length||st.miss.length>3)return null;
+        return {r:r,faltan:st.miss.length,nombres:st.miss.map(function(m){return W.getName?W.getName(m.id):m.id;})};
+      }catch(e){return null;}
+    }).filter(Boolean);
+  }
   function abrir(){
     var mom='all',pool=[],panel=[],pes=[],rot=0,girando=false,anim=0,gana=-1,cv=null,ctx=null,S=0,CW=0,CH=0,cw=0,ch=0,RC=0,PY=0,STEP=.37,VENT=1,dpr=1,venc=[];
     var ov=D.createElement('div');ov.className='rl-ov';
@@ -7234,6 +7251,9 @@ var opComi=1, opComiReceta=null;
         var tm=tiempo(r);
         if(tm){ctx.font='800 '+Math.max(11,Math.round(cw*.098))+'px sans-serif';var tw=ctx.measureText(tm).width+16,th=Math.round(cw*.2);
           rr(-tw/2,y+10,tw,th,th/2);ctx.fillStyle='rgba(20,20,20,.88)';ctx.fill();ctx.fillStyle='#FBF7EC';ctx.textBaseline='middle';ctx.fillText(tm,0,y+10+th/2+1);}
+        var fl=faltaDe[r.id];
+        if(fl){var ft=T('Falta ','Missing ')+fl.length,fw=ctx.measureText(ft).width+16,fh=Math.round(cw*.18);ctx.font='700 '+Math.max(10,Math.round(cw*.09))+'px sans-serif';fw=ctx.measureText(ft).width+16;
+          rr(-fw/2,y+10+Math.round(cw*.2)+6,fw,fh,fh/2);ctx.fillStyle='#C8553D';ctx.fill();ctx.fillStyle='#FBF7EC';ctx.textBaseline='middle';ctx.fillText(ft,0,y+10+Math.round(cw*.2)+6+fh/2+1);}
         if(gana>=0&&!ganad){ctx.fillStyle='rgba(10,10,10,.62)';ctx.fillRect(x,y,cw,ch);}
         ctx.restore();
         if(ganad){rr(x,y,cw,ch,14);ctx.lineWidth=4;ctx.strokeStyle='#EF9F27';ctx.stroke();}
@@ -7247,8 +7267,11 @@ var opComi=1, opComiReceta=null;
     }
     function montar(){
       cancelAnimationFrame(anim);body.innerHTML='';rot=0;gana=-1;cv=null;ctx=null;
-      pool=candidatas(mom);venc=W.opVencimientos?W.opVencimientos():[];
-      if(!pool.length){var e=D.createElement('div');e.className='rl-empty';e.textContent=T('Con tu inventario actual no hay recetas completas para este momento. Agrega ingredientes o prueba con otro momento del día.','No complete recipes for this moment with your current inventory. Add ingredients or try another moment.');body.appendChild(e);return;}
+      pool=candidatas(mom);faltaDe={};
+      (function(){var cp=casiListas(mom),ex=OPR.completar(pool,cp.map(function(c){return {r:c.r,faltan:c.faltan};}),2,4);
+        ex.forEach(function(r){var c=cp.filter(function(x){return x.r===r;})[0];faltaDe[r.id]=c.nombres;pool.push(r);});})();
+      venc=W.opVencimientos?W.opVencimientos():[];
+      if(!pool.length){var e=D.createElement('div');e.className='rl-empty';e.textContent=T('Con tu inventario actual no hay recetas listas ni casi listas para este momento. Agrega ingredientes o prueba con otro momento del día.','No complete recipes for this moment with your current inventory. Add ingredients or try another moment.');body.appendChild(e);return;}
       CW=Math.min(W.innerWidth-20,440);S=CW;cw=Math.round(CW*.32);ch=Math.round(cw*1.62);RC=Math.round(CW*.95);STEP=(cw+12)/RC;VENT=Math.asin(Math.min(1,(CW/2+cw)/RC))+.2;CH=ch+150;PY=CH/2+RC;dpr=Math.min(2,W.devicePixelRatio||1);
       var wrap=D.createElement('div');wrap.className='rl-wrap';wrap.style.cssText='width:'+CW+'px;height:'+CH+'px';var rueda=D.createElement('div');rueda.className='rl-wheel';rueda.style.cssText='width:'+CW+'px;height:'+CH+'px;margin:0';wrap.appendChild(rueda);
       cv=D.createElement('canvas');cv.width=CW*dpr;cv.height=CH*dpr;cv.style.cssText='width:'+CW+'px;height:'+CH+'px;display:block';ctx=cv.getContext('2d');
@@ -7256,7 +7279,8 @@ var opComi=1, opComiReceta=null;
       var live=D.createElement('div');live.className='rl-live';body.appendChild(live);
       var go=D.createElement('button');go.className='rl-go';go.type='button';go.textContent=T('¡Girar!','Spin!');body.appendChild(go);
       var res=D.createElement('div');body.appendChild(res);
-      function conteo(){live.textContent=panel.length+' '+T('de','of')+' '+pool.length+' '+T(pool.length===1?'receta lista para cocinar':'recetas listas para cocinar',pool.length===1?'recipe ready':'recipes ready');}
+      function conteo(){var ne=Object.keys(faltaDe).length,nl=pool.length-ne;
+        live.textContent=ne?(nl+' '+T(nl===1?'lista':'listas','ready')+' + '+ne+' '+T('con pocos ingredientes por comprar','missing a few ingredients')):panel.length+' '+T('de','of')+' '+pool.length+' '+T(pool.length===1?'receta lista para cocinar':'recetas listas para cocinar',pool.length===1?'recipe ready':'recipes ready');}
       sacar(null);conteo();dibujar();
       function confeti(){
         var cs=['#EF9F27','#EFDFC2','#C8553D','#FBF7EC'];
@@ -7280,9 +7304,11 @@ var opComi=1, opComiReceta=null;
           var f=fotos[ganadora.id];if(f){var th=D.createElement('img');th.className='th';th.alt='';th.src=f.src;res.insertBefore(th,res.firstChild);}
           res.querySelector('h4').textContent=ganadora.name;
           res.querySelector('p').textContent=[tiempo(ganadora)?'⏱ '+tiempo(ganadora):'',(ganadora.cats||[ganadora.cat]).join(' · '),ganadora.nut&&ganadora.nut.kcal?Math.round(ganadora.nut.kcal)+' kcal':''].filter(Boolean).join(' · ');
-          var b=res.querySelector('.b'),a=D.createElement('button');a.type='button';a.textContent=T('A la cocina','Cook it');a.addEventListener('click',function(){cerrar();W.openLocalDetalle(ganadora.id);});b.appendChild(a);
+          var fg=faltaDe[ganadora.id];
+          if(fg){var fp=D.createElement('p');fp.style.cssText='color:#8F3B22;font-weight:700';fp.textContent=T('Te falta: ','Missing: ')+fg.join(', ');res.insertBefore(fp,res.querySelector('.b'));}
+          var b=res.querySelector('.b'),a=D.createElement('button');a.type='button';a.textContent=T('A la cocina','Cook it');a.addEventListener('click',function(){cerrar();W.openLocalDetalle(ganadora.id);});b.appendChild(a);if(fg&&W.opALista){var l=D.createElement('button');l.type='button';l.className='s';l.textContent=T('Agregar lo que falta','Add what is missing');l.addEventListener('click',function(){W.opALista(ganadora.id);});b.appendChild(l);}
           if(pool.length>1){var o=D.createElement('button');o.type='button';o.className='s rl-again';o.textContent=T('Girar otra vez','Spin again');o.addEventListener('click',function(){girar(ganadora);});b.appendChild(o);}
-          else{var q=D.createElement('p');q.style.marginTop='8px';q.textContent=T('Es la única receta lista por ahora.','It is the only recipe ready right now.');res.appendChild(q);}
+          else{var q=D.createElement('p');q.style.marginTop='8px';q.textContent=T('Es la única receta disponible por ahora.','It is the only recipe available right now.');res.appendChild(q);}
           res.scrollIntoView&&res.scrollIntoView({block:'nearest',behavior:'smooth'});
         }
         anim=requestAnimationFrame(paso);
