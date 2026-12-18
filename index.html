@@ -3035,6 +3035,7 @@ function cycleAddUnit(){
 }
 
 function addIngredient(){
+  var _ofrId=selectedIngForAdd?selectedIngForAdd.id:null;
   var searchVal=document.getElementById('inv-search').value.trim();
   var qtyRaw=parseFloat(document.getElementById('inv-qty').value)||1;
   if(!searchVal)return showToast(s('escribi_ing'));
@@ -3064,6 +3065,7 @@ function addIngredient(){
   renderInv();
     renderMetrics();
     guardarInventarioSupabase();
+    if(_ofrId&&window.opOfrecerCongelar)window.opOfrecerCongelar([_ofrId]);
 }
 
 function renderInv(){
@@ -3223,7 +3225,7 @@ function renderShop(){
 
 function addCheckedToInventory(){
   var checked=shopList.filter(function(si){return si.checked;});
-  var added=0;var updated=0;
+  var added=0;var updated=0;var _ofrIds=[];
   checked.forEach(function(si){
     var qtyNum=parseShopQty(si.qty)||1;
     var unit=parseShopUnit(si.qty);
@@ -3248,9 +3250,9 @@ function addCheckedToInventory(){
       var existing=invState.find(function(x){return x.id===catalogMatch.id;});
       if(existing){
         existing.qty=Math.round((existing.qty+qtyBase)*100)/100;
-        updated++;
+        updated++;_ofrIds.push(catalogMatch.id);
       } else {
-        opInvPush({id:catalogMatch.id,name:catalogMatch.name,qty:Math.round(qtyBase*100)/100,unit:baseUnit,min:10});
+        _ofrIds.push(catalogMatch.id);opInvPush({id:catalogMatch.id,name:catalogMatch.name,qty:Math.round(qtyBase*100)/100,unit:baseUnit,min:10});
         added++;
       }
     } else {
@@ -3277,6 +3279,7 @@ function addCheckedToInventory(){
     total+' item'+(total!==1?'s':'')+' added to inventory';
   showToast('📦 '+msg);
 guardarInventarioSupabase();
+  if(window.opOfrecerCongelar)window.opOfrecerCongelar(_ofrIds);
 }
 
 function getShopText(){
@@ -6048,6 +6051,7 @@ var opComi=1, opComiReceta=null;
       m.cerrar();refrescar();
       var despues=recetasOk();
       showToast(sumados+T(' ingredientes sumados. Ahora puedes cocinar ',' items added. You can now cook ')+despues+T(' recetas',' recipes')+(despues!==antes?' ('+(despues>antes?'+':'')+(despues-antes)+')':'')+'.');
+      if(window.opOfrecerCongelar)window.opOfrecerCongelar(plan.filter(function(p){return p.c;}).map(function(p){return p.c.id;}));
     });
     m.caja.appendChild(ok);
   }
@@ -7102,10 +7106,15 @@ var opComi=1, opComiReceta=null;
     frutilla:120,arandanos:120,mango:120,pina:120,durazno:120,banana:60,platano:60,albahaca:90,perejil:90,cilantro:90};
   function diasCongelado(x){var id=typeof x==='string'?x:(x&&x.id);return Object.prototype.hasOwnProperty.call(CONGELA,id)?CONGELA[id]:null;}
   // pasa un lote al freezer: deja de avisar y su fecha se estira
-  function congelarLote(it,idx,hoy){
+  function congelarLote(it,idx,hoy,qty){
     var l=it&&it.lotes&&it.lotes[idx],d=diasCongelado(it);
     if(!l||d==null||!(l.qty>0)||l.congelado)return false;
     hoy=hoy||hoyStr();
+    if(qty!=null){qty=r2(qty);if(!(qty>0)||qty>l.qty+0.001)return false;}
+    if(qty!=null&&qty<l.qty-0.001){ // congela solo una parte: el resto sigue fresco en el lote original
+      var c={};for(var k in l)c[k]=l[k];
+      c.qty=qty;l.qty=r2(l.qty-qty);it.lotes.push(c);l=c;
+    }
     l.vencePrevio=l.vence||null;l.congelado=true;l.congeladoEl=hoy;l.vence=addDias(hoy,d);
     ordenar(it);return true;
   }
@@ -7136,7 +7145,7 @@ var opComi=1, opComiReceta=null;
   '.vn-aviso{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--amber-bg);border:.5px solid var(--amber);color:var(--amber-ink);font-family:sans-serif}'+
   '.vn-aviso h4{margin:0 0 8px;font:700 14px Georgia,serif}.vn-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-size:13px}'+
   '.vn-aviso .vn-row{flex-wrap:wrap}.vn-acc{display:inline-flex;gap:6px;margin-left:auto}.vn-sheet .vn-row{flex-wrap:wrap}'+
-  '.vn-row+.vn-row{border-top:.5px solid rgba(0,0,0,.12)}.vn-btn{border:0;border-radius:999px;padding:7px 14px;font:700 12px sans-serif;background:var(--ink);color:var(--surface);cursor:pointer;white-space:nowrap}'+
+  '.vn-lista{max-height:104px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.vn-lista.scroll{padding-right:4px}.vn-sub{font:600 11px sans-serif;margin:-4px 0 6px;opacity:.8}.vn-row+.vn-row{border-top:.5px solid rgba(0,0,0,.12)}.vn-btn{border:0;border-radius:999px;padding:7px 14px;font:700 12px sans-serif;background:var(--ink);color:var(--surface);cursor:pointer;white-space:nowrap}'+
   '.vn-btn.sec{background:transparent;color:inherit;border:.5px solid currentColor}.vn-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}'+
   '.vn-sheet{width:100%;max-width:480px;max-height:80vh;overflow:auto;background:var(--surface);color:var(--text);border-radius:22px 22px 0 0;padding:18px 18px 26px;font-family:sans-serif}'+
   '.vn-sheet h3{margin:0 0 10px;font:700 18px Georgia,serif}.vn-sheet .vn-row{font-size:14px}.vn-sheet input[type=date]{font:13px sans-serif;padding:5px;border-radius:8px;border:.5px solid var(--line2);background:var(--bg);color:var(--text)}';
@@ -7223,13 +7232,72 @@ var opComi=1, opComiReceta=null;
         if(l.congelado)s.textContent='❄ '+T('Congelado','Frozen')+' · '+s.textContent;
         row.appendChild(inp);
         if(l.congelado)row.appendChild(btn(T('Descongelar','Thaw'),'',function(){descongelar(it.id,idx);cerrar();}));
-        else if(OPV.diasCongelado(it)!=null&&l.qty>0)row.appendChild(btn('❄ '+T('Congelar','Freeze'),'',function(){OPV.congelarLote(it,idx);guardar();W.showToast('❄ '+it.name+' '+T('congelado: dura ','frozen: lasts ')+textoMeses(OPV.diasCongelado(it)));cerrar();}));
+        else if(OPV.diasCongelado(it)!=null&&l.qty>0){
+          var cf=campoCant(it,l);row.appendChild(cf.el);
+          row.appendChild(btn('❄ '+T('Congelar','Freeze'),'',function(){
+            var q=cf.get();if(q==null)return;
+            if(!OPV.congelarLote(it,it.lotes.indexOf(l),null,q))return;
+            guardar();W.showToast('❄ '+qtxt(it,q)+' '+T('de','of')+' '+it.name+' '+T('congelado: dura ','frozen: lasts ')+textoMeses(OPV.diasCongelado(it))+(!l.congelado&&l.qty>0?' · '+T('quedan ','left: ')+qtxt(it,l.qty)+' '+T('frescos','fresh'):''));cerrar();}));
+        }
         row.appendChild(btn(T('Descartar','Discard'),'sec',function(){OPV.descartarLote(it,idx);guardar();cerrar();}));
         b.appendChild(row);
       });
     });
   }
   W.opVenLotes=lotes;
+  // campo editable con la cantidad a congelar (por defecto todo el lote; tope = lo que hay en el lote)
+  function campoCant(it,l){
+    var w=D.createElement('span');w.style.cssText='display:inline-flex;align-items:center;gap:4px';
+    var i=D.createElement('input');i.type='number';i.inputMode='decimal';i.min='0';i.step='any';i.value=l.qty;
+    i.setAttribute('aria-label',T('Cantidad a congelar','Amount to freeze'));
+    i.style.cssText='width:80px;font:13px sans-serif;padding:5px;border-radius:8px;border:.5px solid var(--line2);background:var(--bg);color:var(--text)';
+    var u=D.createElement('span');u.textContent=it.unit;w.appendChild(i);w.appendChild(u);
+    return {el:w,get:function(){
+      var v=parseFloat(String(i.value).replace(',','.'));
+      if(!(v>0)){W.showToast(T('Escribe una cantidad mayor a 0','Enter an amount above 0'));return null;}
+      if(v>l.qty){v=l.qty;i.value=v;W.showToast(T('Máximo en este lote: ','Max in this batch: ')+qtxt(it,l.qty));}
+      return v;}};
+  }
+  // al cargar el inventario: ofrece congelar carnes, pescados y embutidos (las verduras no se ofrecen)
+  var CARNES={pollo:1,pollo_muslo:1,carne_molida:1,lomo:1,asado:1,cerdo:1,cordero:1,mondongo:1,panceta:1,jamon:1,salchicha:1,chorizo:1,salmon:1,merluza:1,camaron:1,pulpo:1};
+  W.opOfrecerCongelar=function(ids){
+    try{
+      var a=inv();OPV.marcarLegado(a);OPV.sync(a);
+      var hoy=OPV.hoyStr(),cand=[],visto={};
+      (ids||[]).forEach(function(id){
+        if(visto[id]||!CARNES[id]||OPV.diasCongelado(id)==null)return;visto[id]=1;
+        var it=buscarItem(id);if(!it||!it.lotes)return;
+        var lote=null;it.lotes.forEach(function(l){if(l.qty>0&&!l.congelado&&l.entrada===hoy)lote=l;});
+        if(lote)cand.push({it:it,l:lote});
+      });
+      if(!cand.length)return;
+      setTimeout(function(){
+        hoja(T('¿Congelar lo que acabas de cargar?','Freeze what you just added?'),function(b,cerrar){
+          var filas=[];
+          function congelarUno(c,row,bt){
+            var q=c.campo.get();if(q==null)return false;
+            var i=c.it.lotes.indexOf(c.l);
+            if(i<0||!OPV.congelarLote(c.it,i,null,q))return false;
+            guardar();
+            row.removeChild(bt);row.removeChild(c.campo.el);
+            var ok=D.createElement('span');ok.textContent='❄ '+qtxt(c.it,q)+' '+T('congelado: dura ','frozen: lasts ')+textoMeses(OPV.diasCongelado(c.it))+(c.l.qty>0&&c.l.congelado!==true?' · '+T('quedan ','left: ')+qtxt(c.it,c.l.qty):'');row.appendChild(ok);
+            return true;
+          }
+          cand.forEach(function(c){
+            var row=D.createElement('div');row.className='vn-row';
+            var sp=D.createElement('span');sp.textContent=c.it.name+' · '+qtxt(c.it,c.l.qty);row.appendChild(sp);
+            c.campo=campoCant(c.it,c.l);row.appendChild(c.campo.el);
+            var bt=btn('❄ '+T('Congelar','Freeze'),'',function(){congelarUno(c,row,bt);});
+            row.appendChild(bt);b.appendChild(row);filas.push({c:c,row:row,bt:bt});
+          });
+          var pie=D.createElement('div');pie.className='vn-row';
+          if(cand.length>1)pie.appendChild(btn(T('Congelar todo','Freeze all'),'',function(){
+            filas.forEach(function(f){if(f.bt.parentNode===f.row)congelarUno(f.c,f.row,f.bt);});cerrar();}));
+          pie.appendChild(btn(T('Ahora no','Not now'),'sec',cerrar));b.appendChild(pie);
+        });
+      },350);
+    }catch(e){console.error('venc',e);}
+  };
 
   function contenedor(id,antesDe){
     var c=D.getElementById(id);if(c)return c;
@@ -7245,7 +7313,9 @@ var opComi=1, opComiReceta=null;
       c.innerHTML='';if(!vs.length)return;
       var box=D.createElement('div');box.className='vn-aviso';
       var h=D.createElement('h4');h.textContent=T('Por vencer','Expiring soon');box.appendChild(h);
-      vs.slice(0,4).forEach(function(v){
+      var scroll=vs.length>3,lst=D.createElement('div');lst.className='vn-lista'+(scroll?' scroll':'');
+      if(scroll){var sb=D.createElement('div');sb.className='vn-sub';sb.textContent=T(vs.length+' productos · desliza para ver todos','Items: '+vs.length+' · scroll to see all');box.appendChild(sb);}
+      vs.forEach(function(v){
         var row=D.createElement('div');row.className='vn-row';
         var s=D.createElement('span');s.textContent=v.nombre+' · '+textoDias(v.dias);row.appendChild(s);
         var acc=D.createElement('span');acc.className='vn-acc';
@@ -7255,16 +7325,17 @@ var opComi=1, opComiReceta=null;
           if(OPV.diasCongelado(v.id)!=null)acc.appendChild(btn('❄ '+T('Lo congelé','Frozen'),'sec',function(){congelar(v);}));
         }
         row.appendChild(acc);
-        box.appendChild(row);
+        lst.appendChild(row);
       });
-      if(vs.length>4){var m=D.createElement('div');m.style.cssText='font-size:12px;margin-top:6px';m.textContent=T('y '+(vs.length-4)+' más','and '+(vs.length-4)+' more');box.appendChild(m);}
+      box.appendChild(lst);
       c.appendChild(box);
+      if(scroll){var rs=lst.children,hh=rs.length>1?rs[0].offsetHeight+rs[1].offsetHeight:0;if(hh>0)lst.style.maxHeight=hh+'px';}
     });
   }
   function decorar(){
     var hoy=OPV.hoyStr();
     [].forEach.call(D.querySelectorAll('#inv-cards .ivs-card[data-id]'),function(card){
-      var viejo=card.querySelector('.vn-chip');if(viejo)viejo.parentNode.removeChild(viejo);
+      [].forEach.call(card.querySelectorAll('.vn-chip'),function(v){v.parentNode.removeChild(v);});
       var it=buscarItem(card.dataset.id);
       if(!it||!it.lotes||!it.lotes.length||!(it.qty>0))return;
       var prox=OPV.proximoVence(it),d=prox?OPV.diasRestantes(prox,hoy):null;
@@ -7274,6 +7345,13 @@ var opComi=1, opComiReceta=null;
       chip.textContent=(cong?'❄ ':'')+(d==null?T('Sin fecha','No date'):textoDias(d).replace(/^./,function(c){return c.toUpperCase();}))+(it.lotes.length>1?' · '+it.lotes.length+' '+T('lotes','batches'):'');
       chip.addEventListener('click',function(){lotes(it.id);});
       var top=card.querySelector('.ivs-top');top.parentNode.insertBefore(chip,top.nextSibling);
+      var sinCong=(it.lotes||[]).some(function(l){return l.qty>0&&!l.congelado;});
+      if(sinCong&&OPV.diasCongelado(it)!=null){
+        var fr=D.createElement('button');fr.type='button';fr.className='vn-chip';fr.style.marginLeft='6px';
+        fr.textContent='❄ '+T('Congelar','Freeze');
+        fr.addEventListener('click',function(){lotes(it.id);});
+        chip.parentNode.insertBefore(fr,chip.nextSibling);
+      }
     });
   }
   W.opInvDecorar=function(){try{decorar();}catch(e){console.error('venc',e);}};
