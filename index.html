@@ -534,7 +534,7 @@ body{padding:0}
 .plan-item-kcal{color:var(--text3);min-width:62px;text-align:right}
 .plan-ings{display:flex;flex-direction:column;gap:2px;margin:8px 0 12px}
 .plan-ing{display:flex;justify-content:space-between;gap:8px;font:13px sans-serif;padding:5px 0;border-bottom:1px dashed var(--line)}
-.op-modal-bg{position:fixed;inset:0;z-index:1000;background:rgba(15,15,15,.55);display:flex;align-items:flex-end;justify-content:center}
+.op-modal-bg{position:fixed;inset:0;z-index:10100;background:rgba(15,15,15,.55);display:flex;align-items:flex-end;justify-content:center}
 .op-modal{background:var(--surface);color:var(--ink);width:min(520px,100%);max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px;font-family:sans-serif}
 @media(min-width:700px){.op-modal-bg{align-items:center}.op-modal{border-radius:24px}}
 .op-modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
@@ -650,7 +650,7 @@ body{padding:0}
 .ivs-compra.hecho{background:var(--green-bg);border-color:transparent}.ivs-compra.hecho .ivs-cn{text-decoration:line-through;opacity:.7}
 .ivs-check{width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);background:transparent;color:#fff;font:800 15px sans-serif;cursor:pointer;flex-shrink:0}
 .ivs-check.on{background:var(--green);border-color:var(--green)}
-.ivs-cn{flex:1;font:600 15px sans-serif;color:var(--ink)}.ivs-cq{font:12px sans-serif;color:var(--text3)}
+.ivs-cn{flex:1;font:600 15px sans-serif;color:var(--ink)}.ivs-cq{font:12px sans-serif;color:var(--text3);text-align:right}.ivs-cq .ivs-nt{display:block;font-size:11px;opacity:.85}.ivs-cq-ed{cursor:pointer;border-bottom:1px dashed var(--line)}
 .ivs-cta{display:block;width:100%;margin:10px 0 4px;padding:14px;border:0;border-radius:16px;background:var(--green);color:#fff;font:800 14px sans-serif;cursor:pointer}
 .op-pick-name{flex:1}.op-pick-tag{font:700 10px sans-serif;text-transform:uppercase;letter-spacing:.4px;border:1px solid var(--line2);border-radius:999px;padding:2px 8px;color:var(--text3);margin-right:8px;white-space:nowrap}.op-pick-tag.es{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 
@@ -5066,7 +5066,7 @@ var opComi=1, opComiReceta=null;
     if(Date.now()-ult<30000){showToast(es()?'Espera unos segundos antes de enviar otro':'Wait a few seconds before sending another');return;}
     ok.disabled=true;
     var act=document.querySelector('.page.active'),id=uuid();
-    tabla('bug_reports').insert({id:id,user_id:(typeof usuarioActual!=='undefined'&&usuarioActual)?usuarioActual.id:null,message:texto,contact:datos.contact||null,category:datos.category,recipe_id:datos.recipe_id||null,page:act?act.id.replace('page-',''):null,user_agent:navigator.userAgent.slice(0,300)}).then(async function(res){
+    tabla('bug_reports').insert({id:id,user_id:(typeof usuarioActual!=='undefined'&&usuarioActual)?usuarioActual.id:null,message:texto,contact:datos.contact||null,category:datos.category,recipe_id:datos.recipe_id||null,page:datos.page?String(datos.page).slice(0,60):(act?act.id.replace('page-',''):null),user_agent:navigator.userAgent.slice(0,300)}).then(async function(res){
       if(res.error){ok.disabled=false;fallo(res.error);return;}
       escribir('op_ult_reporte',Date.now());
       try{await window.supabaseClient.functions.invoke('send-report',{body:{id:id}});}catch(e){console.error(e);}
@@ -5087,12 +5087,13 @@ var opComi=1, opComiReceta=null;
     m.caja.appendChild(campo(es()?'¿Qué pasó?':'What happened?',sel2));
     var rid=opts.recipeId||null,rc=rid?receta(rid):null;
     if(rc)m.caja.appendChild(el('div','plan-note',(es()?'Receta: ':'Recipe: ')+rc.name));
-    var msg=el('textarea','op-input op-area');msg.rows=5;msg.maxLength=2000;msg.placeholder=es()?'Contanos los detalles (qué ingrediente, qué valor, qué esperabas)…':'Give us the details…';
+    if(opts.ctx)m.caja.appendChild(el('div','plan-note',es()?'Adjuntamos automáticamente en qué pantalla estabas para ayudarnos a encontrar el problema.':'We automatically attach which screen you were on to help us find the problem.'));
+    var msg=el('textarea','op-input op-area');msg.rows=5;msg.maxLength=1600;msg.placeholder=es()?'Cuéntanos los detalles (qué ingrediente, qué valor, qué esperabas)…':'Give us the details…';
     var mail=mailCampo();
     m.caja.appendChild(msg);m.caja.appendChild(mail);
     var ok=el('button','btn coral full',es()?'Enviar reporte':'Send report');ok.type='button';
     ok.addEventListener('click',function(){
-      enviarReporte(m,ok,{message:(rc?'['+rc.name+'] ':'')+msg.value,contact:mail.value.trim(),category:sel2.value,recipe_id:rid});
+      enviarReporte(m,ok,{message:(rc?'['+rc.name+'] ':'')+(opts.ctx?'['+String(opts.ctx).slice(0,300)+'] ':'')+msg.value,contact:mail.value.trim(),category:sel2.value,recipe_id:rid,page:opts.page||null});
     });
     m.caja.appendChild(ok);
   };
@@ -5136,7 +5137,7 @@ var opComi=1, opComiReceta=null;
         b.addEventListener('click',function(){ir(x);});sug.appendChild(b);
       });
       if(exacta){
-        aviso.textContent=(es()?'¡Esa receta ya está disponible! Tocala en la lista para abrirla.':'That recipe already exists! Tap it in the list to open it.');
+        aviso.textContent=(es()?'¡Esa receta ya está disponible! Tócala en la lista para abrirla.':'That recipe already exists! Tap it in the list to open it.');
         ok.disabled=true;
       }else{
         ok.disabled=false;
@@ -5174,22 +5175,23 @@ var opComi=1, opComiReceta=null;
   window.renderLocalDetalle=function(){
     det2.apply(this,arguments);
     var c=document.getElementById('detalle-content');
-    if(c)atajo(c,es()?'🚩 ¿Algo está mal en esta receta? Reportalo':'🚩 Something wrong with this recipe? Report it',function(){opReportar({cat:'receta',recipeId:currentRecipeId});});
+    if(c)atajo(c,es()?'🚩 ¿Algo está mal en esta receta? Repórtalo':'🚩 Something wrong with this recipe? Report it',function(){opReportar({cat:'receta',recipeId:currentRecipeId});});
   };
   function atajoPagina(id,txt,fn){var pg=document.getElementById(id);if(pg)atajo(pg,txt,fn);}
   var showAntes=window.showPage;
   window.showPage=function(id,btn){
     if(id==='plan'){vista='semana';ancla=hoyTxt();sel=hoyTxt();}
     showAntes.apply(this,arguments);
-    if(id==='balance')atajoPagina('page-balance',es()?'🚩 ¿No suman los valores? Reportalo':'🚩 Values do not add up? Report it',function(){opReportar({cat:'nutricion'});});
-    if(id==='inventario')atajoPagina('page-inventario',es()?'🚩 ¿El inventario no se actualiza? Reportalo':'🚩 Inventory not updating? Report it',function(){opReportar({cat:'inventario'});});
+    if(id==='balance')atajoPagina('page-balance',es()?'🚩 ¿No suman los valores? Repórtalo':'🚩 Values do not add up? Report it',function(){opReportar({cat:'nutricion'});});
+    if(id==='inventario')atajoPagina('page-inventario',es()?'🚩 ¿El inventario no se actualiza? Repórtalo':'🚩 Inventory not updating? Report it',function(){opReportar({cat:'inventario'});});
     if(id==='recetas'){
       var pr=document.getElementById('page-recetas'),tb=document.getElementById('btn-solicitar-top');
       if(!tb){tb=el('button','btn full op-solicitar','');tb.type='button';tb.id='btn-solicitar-top';tb.addEventListener('click',function(){opSolicitar();});pr.insertBefore(tb,pr.querySelector('.rec-tabs'));}
-      tb.textContent=es()?'📝 ¿No encuentras una receta? Solicitala':'📝 Cannot find a recipe? Request it';
+      tb.textContent=es()?'📝 ¿No encuentras una receta? Solicítala':'📝 Cannot find a recipe? Request it';
     }
   };
   var rb=document.getElementById('reportar-btn');if(rb)rb.addEventListener('click',function(){opReportar();});
+
 })();
 </script>
 <script>
@@ -6155,7 +6157,13 @@ var opComi=1, opComiReceta=null;
     c.addEventListener('click',function(){toggleShop(si.id);});
     card.appendChild(c);
     card.appendChild(el('div','ivs-cn',si.name));
-    if(si.qty)card.appendChild(el('div','ivs-cq',String(si.qty)));
+    if(si.qty){
+      var cq=el('div','ivs-cq',String(si.qty));
+      var nt=window.opNotaCompra?window.opNotaCompra(si):'';
+      if(nt)cq.appendChild(el('small','ivs-nt',nt));
+      if(!si.checked&&window.opEditarCantidadCompra){cq.classList.add('ivs-cq-ed');cq.setAttribute('role','button');cq.setAttribute('aria-label',T('Cambiar cantidad','Change amount'));cq.addEventListener('click',function(){window.opEditarCantidadCompra(si.id);});}
+      card.appendChild(cq);
+    }
     card.appendChild(btn('ivs-del','✕',function(){delShop(si.id);},T('Quitar','Remove')));
     return card;
   }
@@ -6501,6 +6509,7 @@ var opComi=1, opComiReceta=null;
     llama:'M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.5 1 2.2 2 2.5-.5-3 0-6 1-8.5z',
     min:'M6 9l6 6 6-6',
     x:'M6 6l12 12M18 6L6 18',
+    flag:'M5 21V4M5 4h11l-2 4 2 4H5',
     ing:'M7 4h10M7 9h10M7 14h6M5 4h.01M5 9h.01M5 14h.01',
     play:'M8 5l11 7-11 7z',pausa:'M8 5v14M16 5v14',
     sig:'M9 6l6 6-6 6',ant:'M15 6l-6 6 6 6',
@@ -6667,6 +6676,13 @@ var opComi=1, opComiReceta=null;
     var top=el('div','ck-top');
     top.appendChild(btn('ck-circ',null,minimizar,D.min,T('Minimizar','Minimize')));
     var tt=el('div','ck-top-t');tt.appendChild(el('b',null,CK.name));tt.appendChild(el('span',null,T('Paso ','Step ')+Math.min(CK.i+1,CK.steps.length)+' / '+CK.steps.length));top.appendChild(tt);
+    var rep=btn('ck-circ ck-rep',null,function(){
+      if(typeof window.opReportar!=='function')return;
+      var st=CK.steps[Math.min(CK.i,CK.steps.length-1)];
+      window.opReportar({cat:'receta',recipeId:CK.src==='local'?CK.rid:null,page:'modo-cocina',ctx:'Modo cocina · paso '+Math.min(CK.i+1,CK.steps.length)+' de '+CK.steps.length+(st&&st.titulo?' ('+String(st.titulo).slice(0,60)+')':'')});
+    },D.flag,T('Reportar un problema','Report a problem'));
+    rep.style.opacity='.7';
+    top.appendChild(rep);
     top.appendChild(btn('ck-circ',null,salir,D.x,T('Salir','Exit')));
     f.appendChild(top);
     var prog=el('div','ck-prog');
@@ -6894,6 +6910,130 @@ var opComi=1, opComiReceta=null;
 })();
 </script>
 <script>
+// ── Compras: redondeo a la presentación de venta ──
+// Si la receta pide 5 g de manteca, la lista agrega 100 g (lo que se vende), y guarda lo necesario en `need`.
+(function(){
+  var W=window;
+  var PAQ={
+    // harinas y cereales
+    harina:1000,harina_int:1000,harina_arroz:500,harina_maiz:500,harina_avena:500,maicena:200,pan_rallado:500,
+    levadura:50,levadura_seca:10,bicarbonato:100,polvo_hornear:100,masa_maiz:1000,farofa:500,semola:500,vainillas:200,
+    masa_hojaldre:400,masa_tarta:300,masa_filo:200,
+    arroz:1000,arroz_int:1000,pasta:500,pasta_int:500,avena:400,quinoa:500,cous_cous:500,polenta:500,maiz_pozolero:500,bulgur:500,fideos_arroz:400,totopos:200,
+    // lácteos
+    manteca:100,manteca_veg:200,yogur:200,yogur_griego:150,queso:100,queso_c:200,queso_muzz:200,queso_ricota:250,parmesano:100,pecorino:100,
+    mascarpone:250,gorgonzola:100,provolone:200,gruyere:100,cheddar:200,feta:200,queso_cabra:100,crema_agria:200,
+    leche:1000,leche_desc:1000,leche_alm:1000,leche_coco:400,leche_avena:1000,crema:200,leche_cond:400,
+    // aceites, endulzantes
+    aceite:900,aceite_oliva:250,aceite_coco:200,vinagre:500,vinagre_bal:250,vinagre_manz:500,aceite_sesa:150,grasa:200,
+    azucar:1000,azucar_m:500,azucar_imp:500,miel:500,stevia:50,panela:500,jarabe_arce:250,chocolate:100,cacao:150,mermelada:450,dulce_leche:400,
+    // condimentos
+    sal:500,pimienta:25,oregano:25,comino:25,pimenton:25,pimenton_pic:25,canela:25,nuez_moscada:10,curry:25,curcuma:25,aji_molido:25,
+    tomillo:20,romero:20,albahaca:20,perejil:20,cilantro:20,jengibre:100,salsa_soja:150,salsa_tomate:520,mostaza:250,mayonesa:250,ketchup:250,
+    tabasco:60,achiote:50,anis:25,azafran:1,aceitunas:200,alcaparras:100,salvia:20,salsa_inglesa:150,salsa_pescado:150,salsa_bbq:250,
+    miso:200,gochujang:200,curry_verde:100,tahini:200,menta:20,eneldo:20,
+    // verduras y frutas en conserva o envasadas
+    tomate_lata:400,chucrut:400,pepinillos:300,kimchi:300,
+    // legumbres, frutos secos, varios
+    lentejas:500,garbanzos:500,porotos:500,porotos_rojos:500,soja:500,tofu:200,porotos_blancos:500,
+    mani:100,mani_crema:350,almendras:100,nueces:100,avellanas:100,pistachos:100,semillas_chia:100,semillas_lino:100,semillas_girasol:100,sesamo:100,pecanas:100,
+    caldo:1000,vino_blanco:750,vino_tinto:750,cerveza:473,agua:0,cafe:250,gelatina:20,extracto_vainilla:30,levadura_nutric:50,brandy:700,galletitas:150,
+    atun_lata:170,sardinas:125,salmon_ahumado:100,anchoas:50,
+    // por unidad
+    huevos:6,caldo_cube:6
+  };
+  // por categoría, cuando no hay un tamaño específico (g / ml). Frescos: se compran por peso, de a 100 g.
+  var CATG={'Harinas':500,'Cereales':500,'Lácteos':100,'Aceites':250,'Endulzantes':250,'Condimentos':25,'Verduras':100,'Frutas':100,'Carnes':100,'Pescados':100,'Legumbres':500,'Frutos secos':100,'Varios':100,'Otros':0};
+  var CATML={'Lácteos':200,'Aceites':500,'Condimentos':100,'Varios':500};
+
+  function entrada(id,name){
+    var cat=W.ING_CATALOG||[];
+    if(id)for(var i=0;i<cat.length;i++)if(cat[i].id===id)return cat[i];
+    var n=String(name||'').toLowerCase().trim();
+    for(var j=0;j<cat.length;j++)if(cat[j].name.toLowerCase()===n)return cat[j];
+    return null;
+  }
+  // tamaño de la presentación para ese ingrediente y unidad (0 = no se redondea)
+  function presentacion(id,name,unit){
+    var e=entrada(id,name);if(!e)return 0;
+    var u=String(unit||e.unit||'').toLowerCase();
+    if(u!==String(e.unit).toLowerCase())return 0;
+    if(Object.prototype.hasOwnProperty.call(PAQ,e.id))return PAQ[e.id];
+    if(u==='g')return CATG[e.cat]||0;
+    if(u==='ml')return CATML[e.cat]||0;
+    return 0;
+  }
+  function redondear(need,size){
+    if(!(need>0)||!(size>0))return need;
+    return Math.ceil(need/size-1e-9)*size;
+  }
+  function fmt(n){return String(Math.round(n*100)/100);}
+
+  var orig=W.accumulateShopItem;
+  W.accumulateShopItem=function(name,qty,unit,catalogId){
+    qty=Number(qty)||0;unit=unit||'';
+    if(typeof shopList==='undefined')return orig&&orig.apply(this,arguments);
+    var key=String(name).toLowerCase().trim();
+    var ex=shopList.filter(function(si){return String(si.name).toLowerCase().trim()===key;})[0];
+    var size=presentacion(catalogId,name,unit);
+    if(ex){
+      var exNum=parseShopQty(ex.qty),exUnit=parseShopUnit(ex.qty);
+      if(exNum>0&&(exUnit===unit||!exUnit||!unit)){
+        var u=unit||exUnit;
+        var need=(typeof ex.need==='number'&&ex.need>0)?ex.need:exNum;
+        need=Math.round((need+qty)*100)/100;
+        var sz=size||presentacion(ex.catalogId||catalogId,name,u);
+        ex.need=need;ex.qty=fmt(sz?redondear(need,sz):need)+u;
+      }else if(exNum>0&&exUnit&&unit&&exUnit!==unit){
+        ex.qty=ex.qty+' + '+qty+unit;delete ex.need;
+      }else{
+        ex.need=qty;ex.qty=fmt(size?redondear(qty,size):qty)+unit;
+      }
+      if(!ex.catalogId&&catalogId)ex.catalogId=catalogId;
+    }else{
+      shopList.push({id:Date.now()+Math.random()+'',name:name,qty:fmt(size?redondear(qty,size):qty)+unit,checked:false,catalogId:catalogId||null,need:qty});
+    }
+  };
+
+  // nota "necesitas 5 g" cuando la cantidad comprada es mayor a la necesaria
+  W.opNotaCompra=function(si){
+    if(!si||typeof si.need!=='number')return '';
+    var n=parseShopQty(si.qty),u=parseShopUnit(si.qty);
+    if(!(n>0)||si.need>=n-1e-9||/\+/.test(String(si.qty)))return '';
+    var es=W.appLang==='es';
+    return (es?'necesitas ':'you need ')+fmt(si.need)+(u?' '+u:'');
+  };
+
+  // tocar la cantidad para cambiar el tamaño a mano
+  W.opEditarCantidadCompra=function(id){
+    var si=(W.shopList||[]).filter(function(x){return x.id===id;})[0];if(!si)return;
+    var es=W.appLang==='es',D=document;
+    var n=parseShopQty(si.qty),u=parseShopUnit(si.qty);
+    var bg=D.createElement('div');bg.className='op-modal-bg';
+    var m=D.createElement('div');m.className='op-modal';
+    var h=D.createElement('div');h.className='op-modal-head';
+    var t=D.createElement('div');t.className='op-modal-title';t.textContent=si.name;h.appendChild(t);
+    var x=D.createElement('button');x.type='button';x.className='op-modal-x';x.textContent='✕';h.appendChild(x);m.appendChild(h);
+    var nota=W.opNotaCompra(si);
+    var p=D.createElement('div');p.className='plan-note';p.textContent=(es?'¿Cuánto vas a comprar? ':'How much will you buy? ')+(nota?'('+nota+')':'');m.appendChild(p);
+    var row=D.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;margin:10px 0';
+    var inp=D.createElement('input');inp.type='number';inp.min='0';inp.step='any';inp.className='op-input';inp.value=n||'';inp.inputMode='decimal';row.appendChild(inp);
+    var un=D.createElement('span');un.textContent=u||'';un.style.cssText='font:600 14px sans-serif';row.appendChild(un);m.appendChild(row);
+    var ok=D.createElement('button');ok.type='button';ok.className='btn coral full';ok.textContent=es?'Guardar':'Save';m.appendChild(ok);
+    bg.appendChild(m);D.body.appendChild(bg);
+    function cerrar(){if(bg.parentNode)bg.parentNode.removeChild(bg);}
+    x.addEventListener('click',cerrar);bg.addEventListener('click',function(e){if(e.target===bg)cerrar();});
+    ok.addEventListener('click',function(){
+      var v=parseFloat(String(inp.value).replace(',','.'));
+      if(!(v>0)){if(W.showToast)W.showToast(es?'Escribe una cantidad':'Enter an amount');return;}
+      si.qty=fmt(v)+u;delete si.need;cerrar();if(W.renderShop)W.renderShop();
+    });
+    setTimeout(function(){try{inp.focus();inp.select();}catch(e){}},50);
+  };
+  W.opPresentacion=presentacion;W.opRedondearCompra=redondear;
+})();
+</script>
+<script>
 // ── Vencimientos por lotes + avisos ──
 (function(root){
   var VIDA={espinaca:4,acelga:4,lechuga:5,apio:10,pepino:7,brocoli:6,coliflor:8,repollo:14,tomate:7,tomate_cherry:7,berenjena:7,pimiento_rojo:8,pimiento_verde:8,zapallito:7,hongos:5,champinon:5,esparrago:4,chaucha:6,choclo:5,arvejas:5,rabano:10,remolacha:14,zanahoria:21,puerro:10,papa:30,cebolla:30,cebolla_v:7,ajo:60,zapallo:30,batata:21,palta:5,banana:6,platano:6,manzana:21,pera:7,durazno:5,frutilla:4,arandanos:7,uva:7,kiwi:10,mango:6,pina:5,limon:21,naranja:21,mandarina:14,albahaca:5,perejil:7,cilantro:7,pollo:3,pollo_muslo:3,carne_molida:2,lomo:4,asado:4,cerdo:4,panceta:14,jamon:7,salchicha:7,chorizo:14,salmon:2,merluza:2,camaron:2,pulpo:2,mondongo:3,cordero:4,leche:7,leche_desc:7,crema:10,yogur:14,yogur_griego:14,queso:21,queso_c:21,queso_muzz:10,queso_ricota:7,huevos:21,pan:4,pan_molde:7,tortilla_maiz:7,masa_maiz:3,flor_calabaza:3,hoja_platano:7,tomatillo:10,rocoto:10,yuca:7};
@@ -6921,7 +7061,7 @@ var opComi=1, opComiReceta=null;
     if(vida==null){it.qty=r2((it.qty||0)+qty);return it;}
     hoy=hoy||hoyStr();var vence=addDias(hoy,vida);
     if(!Array.isArray(it.lotes))it.lotes=[];
-    var ex=it.lotes.filter(function(l){return l.entrada===hoy&&l.vence===vence;})[0];
+    var ex=it.lotes.filter(function(l){return !l.congelado&&l.entrada===hoy&&l.vence===vence;})[0];
     if(ex)ex.qty=r2(ex.qty+qty);else it.lotes.push({qty:qty,entrada:hoy,vence:vence});
     ordenar(it);it.qty=suma(it);return it;
   }
@@ -6955,7 +7095,29 @@ var opComi=1, opComiReceta=null;
       else if(diff<-0.001){var q=it.qty;consumir(it,-diff);it.qty=q;}
     });
   }
-  var OPV={vidaDias:vidaDias,agregarLote:agregarLote,consumir:consumir,proximoVence:proximoVence,diasRestantes:diasRestantes,descartarLote:descartarLote,marcarLegado:marcarLegado,sync:sync,fechaValida:fechaValida,hoyStr:hoyStr,addDias:addDias};
+  // días de conservación en el freezer, solo para lo que se congela bien
+  var CONGELA={pollo:90,pollo_muslo:90,carne_molida:90,lomo:90,asado:90,cerdo:90,cordero:90,mondongo:90,panceta:60,jamon:60,salchicha:60,chorizo:60,
+    salmon:90,merluza:90,camaron:90,pulpo:90,pan:60,pan_molde:60,tortilla_maiz:60,masa_maiz:60,queso:90,queso_muzz:90,
+    brocoli:120,coliflor:120,espinaca:120,acelga:120,arvejas:120,choclo:120,chaucha:120,esparrago:120,hongos:90,champinon:90,zapallo:120,puerro:120,pimiento_rojo:120,pimiento_verde:120,
+    frutilla:120,arandanos:120,mango:120,pina:120,durazno:120,banana:60,platano:60,albahaca:90,perejil:90,cilantro:90};
+  function diasCongelado(x){var id=typeof x==='string'?x:(x&&x.id);return Object.prototype.hasOwnProperty.call(CONGELA,id)?CONGELA[id]:null;}
+  // pasa un lote al freezer: deja de avisar y su fecha se estira
+  function congelarLote(it,idx,hoy){
+    var l=it&&it.lotes&&it.lotes[idx],d=diasCongelado(it);
+    if(!l||d==null||!(l.qty>0)||l.congelado)return false;
+    hoy=hoy||hoyStr();
+    l.vencePrevio=l.vence||null;l.congelado=true;l.congeladoEl=hoy;l.vence=addDias(hoy,d);
+    ordenar(it);return true;
+  }
+  // al descongelar vuelve a ser perecedero: unos días, como mucho lo que duraba fresco
+  function descongelarLote(it,idx,hoy){
+    var l=it&&it.lotes&&it.lotes[idx];
+    if(!l||!l.congelado)return false;
+    hoy=hoy||hoyStr();var v=vidaDias(it),dias=Math.min(v==null?2:v,2);
+    l.congelado=false;delete l.vencePrevio;delete l.congeladoEl;l.vence=addDias(hoy,dias);
+    ordenar(it);return true;
+  }
+  var OPV={congelarLote:congelarLote,descongelarLote:descongelarLote,diasCongelado:diasCongelado,vidaDias:vidaDias,agregarLote:agregarLote,consumir:consumir,proximoVence:proximoVence,diasRestantes:diasRestantes,descartarLote:descartarLote,marcarLegado:marcarLegado,sync:sync,fechaValida:fechaValida,hoyStr:hoyStr,addDias:addDias};
   if(typeof module!=='undefined'&&module.exports)module.exports=OPV;
   if(typeof root!=='undefined'&&root)root.OPV=OPV;
 })(typeof window!=='undefined'?window:undefined);
@@ -6973,6 +7135,7 @@ var opComi=1, opComiReceta=null;
   '.vn-chip.pronto{background:var(--amber-bg);color:var(--amber-ink);border-color:var(--amber)}.vn-chip.vencido{background:var(--red-bg);color:var(--red);border-color:var(--red)}'+
   '.vn-aviso{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--amber-bg);border:.5px solid var(--amber);color:var(--amber-ink);font-family:sans-serif}'+
   '.vn-aviso h4{margin:0 0 8px;font:700 14px Georgia,serif}.vn-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-size:13px}'+
+  '.vn-aviso .vn-row{flex-wrap:wrap}.vn-acc{display:inline-flex;gap:6px;margin-left:auto}.vn-sheet .vn-row{flex-wrap:wrap}'+
   '.vn-row+.vn-row{border-top:.5px solid rgba(0,0,0,.12)}.vn-btn{border:0;border-radius:999px;padding:7px 14px;font:700 12px sans-serif;background:var(--ink);color:var(--surface);cursor:pointer;white-space:nowrap}'+
   '.vn-btn.sec{background:transparent;color:inherit;border:.5px solid currentColor}.vn-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}'+
   '.vn-sheet{width:100%;max-width:480px;max-height:80vh;overflow:auto;background:var(--surface);color:var(--text);border-radius:22px 22px 0 0;padding:18px 18px 26px;font-family:sans-serif}'+
@@ -7026,6 +7189,17 @@ var opComi=1, opComiReceta=null;
       });
     });
   }
+  function textoMeses(d){return d>=60?T('unos '+Math.round(d/30)+' meses','about '+Math.round(d/30)+' months'):T(d+' días',d+' days');}
+  function congelar(v){
+    var it=buscarItem(v.id);if(!it)return;
+    var i=(it.lotes||[]).findIndex(function(l){return l.vence===v.fecha&&l.qty===v.qty&&!l.congelado;});
+    if(i<0||!OPV.congelarLote(it,i))return;
+    guardar();W.showToast('❄ '+it.name+' '+T('congelado: dura ','frozen: lasts ')+textoMeses(OPV.diasCongelado(it)));
+  }
+  function descongelar(id,idx){
+    var it=buscarItem(id);if(!it||!OPV.descongelarLote(it,idx))return;
+    guardar();W.showToast(it.name+' '+T('descongelado: úsalo en 1 o 2 días','thawed: use it within 1-2 days'));
+  }
   function descartar(v){
     var it=buscarItem(v.id);if(!it)return;
     hoja(T('¿Descartar?','Discard?'),function(b,cerrar){
@@ -7046,7 +7220,10 @@ var opComi=1, opComiReceta=null;
         var s=D.createElement('span');s.textContent=qtxt(it,l.qty)+(l.entrada?' · '+T('entró','added')+' '+l.entrada:' · '+T('sin fecha','no date'));row.appendChild(s);
         var inp=D.createElement('input');inp.type='date';inp.value=l.vence||'';
         inp.addEventListener('change',function(){if(OPV.fechaValida(inp.value)){l.vence=inp.value;guardar();}else inp.value=l.vence||'';});
+        if(l.congelado)s.textContent='❄ '+T('Congelado','Frozen')+' · '+s.textContent;
         row.appendChild(inp);
+        if(l.congelado)row.appendChild(btn(T('Descongelar','Thaw'),'',function(){descongelar(it.id,idx);cerrar();}));
+        else if(OPV.diasCongelado(it)!=null&&l.qty>0)row.appendChild(btn('❄ '+T('Congelar','Freeze'),'',function(){OPV.congelarLote(it,idx);guardar();W.showToast('❄ '+it.name+' '+T('congelado: dura ','frozen: lasts ')+textoMeses(OPV.diasCongelado(it)));cerrar();}));
         row.appendChild(btn(T('Descartar','Discard'),'sec',function(){OPV.descartarLote(it,idx);guardar();cerrar();}));
         b.appendChild(row);
       });
@@ -7071,7 +7248,13 @@ var opComi=1, opComiReceta=null;
       vs.slice(0,4).forEach(function(v){
         var row=D.createElement('div');row.className='vn-row';
         var s=D.createElement('span');s.textContent=v.nombre+' · '+textoDias(v.dias);row.appendChild(s);
-        row.appendChild(v.estado==='vencido'?btn(T('Descartar','Discard'),'',function(){descartar(v);}):btn(T('Usar hoy','Use today'),'',function(){usarHoy(v);}));
+        var acc=D.createElement('span');acc.className='vn-acc';
+        if(v.estado==='vencido')acc.appendChild(btn(T('Descartar','Discard'),'',function(){descartar(v);}));
+        else{
+          acc.appendChild(btn(T('Usar hoy','Use today'),'',function(){usarHoy(v);}));
+          if(OPV.diasCongelado(v.id)!=null)acc.appendChild(btn('❄ '+T('Lo congelé','Frozen'),'sec',function(){congelar(v);}));
+        }
+        row.appendChild(acc);
         box.appendChild(row);
       });
       if(vs.length>4){var m=D.createElement('div');m.style.cssText='font-size:12px;margin-top:6px';m.textContent=T('y '+(vs.length-4)+' más','and '+(vs.length-4)+' more');box.appendChild(m);}
@@ -7085,9 +7268,10 @@ var opComi=1, opComiReceta=null;
       var it=buscarItem(card.dataset.id);
       if(!it||!it.lotes||!it.lotes.length||!(it.qty>0))return;
       var prox=OPV.proximoVence(it),d=prox?OPV.diasRestantes(prox,hoy):null;
+      var lp=(it.lotes||[]).filter(function(l){return l.vence===prox&&l.qty>0;})[0],cong=!!(lp&&lp.congelado);
       var chip=D.createElement('button');chip.type='button';
       chip.className='vn-chip'+(d!=null&&d<0?' vencido':d!=null&&d<=3?' pronto':'');
-      chip.textContent=(d==null?T('Sin fecha','No date'):textoDias(d).replace(/^./,function(c){return c.toUpperCase();}))+(it.lotes.length>1?' · '+it.lotes.length+' '+T('lotes','batches'):'');
+      chip.textContent=(cong?'❄ ':'')+(d==null?T('Sin fecha','No date'):textoDias(d).replace(/^./,function(c){return c.toUpperCase();}))+(it.lotes.length>1?' · '+it.lotes.length+' '+T('lotes','batches'):'');
       chip.addEventListener('click',function(){lotes(it.id);});
       var top=card.querySelector('.ivs-top');top.parentNode.insertBefore(chip,top.nextSibling);
     });
@@ -7214,6 +7398,7 @@ var opComi=1, opComiReceta=null;
   '.rl-live{min-height:22px;margin:2px 14px 4px;font:700 15px Georgia,serif;color:#EFDFC2;text-align:center}.rl-go{border:0;border-radius:999px;padding:13px 44px;background:#EF9F27;color:#1A1A1A;font:800 16px sans-serif;cursor:pointer;box-shadow:0 4px 0 #8a5a10}.rl-go:disabled{opacity:.5}'+
   '.rl-res{width:100%;margin-top:4px;padding:12px 16px;border-radius:20px;background:#FBF7EC;color:#1A1A1A;text-align:center;animation:rlpop .45s cubic-bezier(.2,1.4,.4,1)}.rl-res h4{margin:0 0 4px;font:700 21px Georgia,serif}.rl-res p{margin:2px 0 8px;font-size:13px;color:#45413A}.rl-res .b{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}'+
   '.rl-res img.th{width:76px;height:76px;object-fit:cover;border-radius:16px;margin:0 auto 6px;display:block}.rl-res button{border:0;border-radius:999px;padding:10px 18px;font:700 13px sans-serif;cursor:pointer;background:#1A1A1A;color:#FBF7EC}.rl-res button.s{background:transparent;color:#1A1A1A;border:1px solid #1A1A1A}.rl-tag{display:inline-block;margin-bottom:6px;padding:2px 10px;border-radius:999px;background:#F3DFAE;color:#553000;font:700 11px sans-serif}'+
+  '.rl-flag{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid rgba(251,247,236,.3);background:rgba(21,20,19,.4);color:#FBF7EC;opacity:.65;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.rl-flag:active,.rl-flag:hover{opacity:1}.rl-flag svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}'+
   '.rl-back{margin-top:12px;border:1px solid rgba(251,247,236,.45);background:rgba(21,20,19,.55);color:#FBF7EC;border-radius:999px;padding:11px 24px;font:600 14px sans-serif;cursor:pointer}'+
   '.rl-empty{max-width:340px;text-align:center;margin:50px 14px;font-size:14px;line-height:1.5;opacity:.9}.rl-conf{position:absolute;width:8px;height:8px;border-radius:2px;pointer-events:none;animation:rlc 1.2s ease-out forwards;z-index:3}'+
   '@keyframes rlpop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}@keyframes rlc{from{transform:translate(0,0) rotate(0);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(360deg);opacity:0}}';
@@ -7261,6 +7446,15 @@ var opComi=1, opComiReceta=null;
     for(var q=0;q<10;q++){var z=5+Math.round(Math.random()*6);bg+='<i class="rl-sp" style="left:'+Math.round(4+Math.random()*92)+'%;width:'+z+'px;height:'+z+'px;animation-duration:'+(9+Math.round(Math.random()*9))+'s;animation-delay:-'+Math.round(Math.random()*14)+'s"></i>';}
     bg+='</div>';
     ov.innerHTML=bg+'<div class="rl-script">Cocinar, Comer, Conocer</div><div class="rl-stage"></div><div class="rl-dock"><div class="rl-tt"><i></i><span>'+T('Ruleta','Roulette')+'</span><i></i></div><div class="rl-chips"></div><div class="rl-ctl" style="width:100%;display:flex;flex-direction:column;align-items:center"></div><button type="button" class="rl-back">← '+T('Volver a las recetas','Back to recipes')+'</button></div>';
+    var ultGan=null;
+    var fg=D.createElement('button');fg.type='button';fg.className='rl-flag';fg.setAttribute('aria-label',T('Reportar un problema','Report a problem'));fg.title=fg.getAttribute('aria-label');
+    fg.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
+    fg.addEventListener('click',function(){
+      if(typeof W.opReportar!=='function')return;
+      var ctx='Ruleta · '+((MOM.filter(function(m){return m[0]===mom;})[0]||[])[1]||mom)+(ultGan?' · salió: '+ultGan.name:'');
+      W.opReportar({cat:'otro',page:'ruleta',ctx:ctx});
+    });
+    ov.appendChild(fg);
     D.body.appendChild(ov);
     try{W.history.pushState({opRl:1},'');empujado=true;}catch(e){}
     function onpop(){if(W.__rlIgnorar>0){W.__rlIgnorar--;return;}cerrar(true);}
@@ -7357,7 +7551,7 @@ var opComi=1, opComiReceta=null;
         if(girando)return;
         if(excl!==undefined){sacar(excl);conteo();}
         girando=true;go.style.display='none';res.innerHTML='';res.className='';gana=-1;
-        var n=panel.length,ganadora=OPR.elegir(pes,Math.random()),gi=panel.indexOf(ganadora);
+        var n=panel.length,ganadora=OPR.elegir(pes,Math.random()),gi=panel.indexOf(ganadora);ultGan=ganadora;
         var obj=OPR.rotacionAbanico(gi,STEP,(Math.random()-.5)*.5),delta=OPR.deltaGiro(rot,obj,n*STEP,3),ini=rot,t0=performance.now(),dur=5200;
         function paso(ts){
           var t=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-t,4);rot=ini+delta*e;dibujar();
