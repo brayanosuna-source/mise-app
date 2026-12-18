@@ -1,6 +1,6 @@
 // Service worker de OP Cocina: la app abre aunque no haya señal; siempre intenta traer la versión nueva primero.
 const CACHE = 'op-cocina-v1';
-const BASE = ['./', 'index.html', 'native.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const BASE = ['./', 'index.html', 'native.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'op-carga.js', 'img/op-logo-tinta.png', 'img/op-logo-crema.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
 });
