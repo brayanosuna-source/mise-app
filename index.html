@@ -7145,7 +7145,7 @@ var opComi=1, opComiReceta=null;
   '.vn-aviso{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--amber-bg);border:.5px solid var(--amber);color:var(--amber-ink);font-family:sans-serif}'+
   '.vn-aviso h4{margin:0 0 8px;font:700 14px Georgia,serif}.vn-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-size:13px}'+
   '.vn-aviso .vn-row{flex-wrap:wrap}.vn-acc{display:inline-flex;gap:6px;margin-left:auto}.vn-sheet .vn-row{flex-wrap:wrap}'+
-  '.vn-lista{max-height:104px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.vn-lista.scroll{padding-right:4px}.vn-sub{font:600 11px sans-serif;margin:-4px 0 6px;opacity:.8}.vn-row+.vn-row{border-top:.5px solid rgba(0,0,0,.12)}.vn-btn{border:0;border-radius:999px;padding:7px 14px;font:700 12px sans-serif;background:var(--ink);color:var(--surface);cursor:pointer;white-space:nowrap}'+
+  '.vn-aviso{padding:9px 12px;margin-bottom:10px}.vn-aviso h4{margin:0 0 3px;font-size:13px}.vn-aviso .vn-row{padding:4px 0;gap:6px}.vn-aviso .vn-btn{padding:5px 10px;font-size:11px}.vn-aviso .vn-row small{display:block;font-size:11px;opacity:.85}.vn-lista{max-height:90px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.vn-lista.scroll{padding-right:4px}.vn-sub{font:600 11px sans-serif;margin:-4px 0 6px;opacity:.8}.vn-row+.vn-row{border-top:.5px solid rgba(0,0,0,.12)}.vn-btn{border:0;border-radius:999px;padding:7px 14px;font:700 12px sans-serif;background:var(--ink);color:var(--surface);cursor:pointer;white-space:nowrap}'+
   '.vn-btn.sec{background:transparent;color:inherit;border:.5px solid currentColor}.vn-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}'+
   '.vn-sheet{width:100%;max-width:480px;max-height:80vh;overflow:auto;background:var(--surface);color:var(--text);border-radius:22px 22px 0 0;padding:18px 18px 26px;font-family:sans-serif}'+
   '.vn-sheet h3{margin:0 0 10px;font:700 18px Georgia,serif}.vn-sheet .vn-row{font-size:14px}.vn-sheet input[type=date]{font:13px sans-serif;padding:5px;border-radius:8px;border:.5px solid var(--line2);background:var(--bg);color:var(--text)}';
@@ -7199,11 +7199,12 @@ var opComi=1, opComiReceta=null;
     });
   }
   function textoMeses(d){return d>=60?T('unos '+Math.round(d/30)+' meses','about '+Math.round(d/30)+' months'):T(d+' días',d+' days');}
-  function congelar(v){
+  function congelar(v,q){
     var it=buscarItem(v.id);if(!it)return;
     var i=(it.lotes||[]).findIndex(function(l){return l.vence===v.fecha&&l.qty===v.qty&&!l.congelado;});
-    if(i<0||!OPV.congelarLote(it,i))return;
-    guardar();W.showToast('❄ '+it.name+' '+T('congelado: dura ','frozen: lasts ')+textoMeses(OPV.diasCongelado(it)));
+    if(q==null)q=v.qty;
+    if(i<0||!OPV.congelarLote(it,i,null,q))return;
+    guardar();W.showToast('❄ '+qtxt(it,q)+' '+T('de','of')+' '+it.name+' '+T('congelado: dura ','frozen: lasts ')+textoMeses(OPV.diasCongelado(it))+(q<v.qty-0.001?' · '+T('quedan ','left: ')+qtxt(it,v.qty-q)+' '+T('frescos','fresh'):''));
   }
   function descongelar(id,idx){
     var it=buscarItem(id);if(!it||!OPV.descongelarLote(it,idx))return;
@@ -7317,12 +7318,17 @@ var opComi=1, opComiReceta=null;
       if(scroll){var sb=D.createElement('div');sb.className='vn-sub';sb.textContent=T(vs.length+' productos · desliza para ver todos','Items: '+vs.length+' · scroll to see all');box.appendChild(sb);}
       vs.forEach(function(v){
         var row=D.createElement('div');row.className='vn-row';
-        var s=D.createElement('span');s.textContent=v.nombre+' · '+textoDias(v.dias);row.appendChild(s);
-        var acc=D.createElement('span');acc.className='vn-acc';
+        var s=D.createElement('span');var nb=D.createElement('b');nb.textContent=v.nombre;s.appendChild(nb);
+        var sm=D.createElement('small');sm.textContent=textoDias(v.dias)+' · '+qtxt(buscarItem(v.id)||{unit:'u'},v.qty);s.appendChild(sm);row.appendChild(s);
+        var acc=D.createElement('span');acc.className='vn-acc';acc.style.alignItems='center';
         if(v.estado==='vencido')acc.appendChild(btn(T('Descartar','Discard'),'',function(){descartar(v);}));
         else{
           acc.appendChild(btn(T('Usar hoy','Use today'),'',function(){usarHoy(v);}));
-          if(OPV.diasCongelado(v.id)!=null)acc.appendChild(btn('❄ '+T('Lo congelé','Frozen'),'sec',function(){congelar(v);}));
+          var itv=buscarItem(v.id);
+          if(itv&&OPV.diasCongelado(v.id)!=null){
+            var cf=campoCant(itv,{qty:v.qty});cf.el.firstChild.style.width='58px';cf.el.style.fontSize='11px';acc.appendChild(cf.el);
+            acc.appendChild(btn('❄ '+T('Congelar','Freeze'),'sec',function(){var q=cf.get();if(q!=null)congelar(v,q);}));
+          }
         }
         row.appendChild(acc);
         lst.appendChild(row);
