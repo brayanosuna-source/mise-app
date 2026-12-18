@@ -7495,7 +7495,10 @@ var opComi=1, opComiReceta=null;
   '.rl-flag{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid rgba(251,247,236,.3);background:rgba(21,20,19,.4);color:#FBF7EC;opacity:.65;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.rl-flag:active,.rl-flag:hover{opacity:1}.rl-flag svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}'+
   '.rl-back{margin-top:12px;border:1px solid rgba(251,247,236,.45);background:rgba(21,20,19,.55);color:#FBF7EC;border-radius:999px;padding:11px 24px;font:600 14px sans-serif;cursor:pointer}'+
   '.rl-empty{max-width:340px;text-align:center;margin:50px 14px;font-size:14px;line-height:1.5;opacity:.9}.rl-conf{position:absolute;width:8px;height:8px;border-radius:2px;pointer-events:none;animation:rlc 1.2s ease-out forwards;z-index:3}'+
-  '@keyframes rlpop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}@keyframes rlc{from{transform:translate(0,0) rotate(0);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(360deg);opacity:0}}';
+  '@keyframes rlpop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}@keyframes rlc{from{transform:translate(0,0) rotate(0);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(360deg);opacity:0}}'+
+  '.rl-mix{display:flex;align-items:center;gap:10px;margin:-2px 0 10px;padding:6px 12px;border:.5px solid rgba(251,247,236,.35);border-radius:999px;background:rgba(21,20,19,.55);color:#FBF7EC;font:600 12px sans-serif;cursor:pointer}'+
+  '.rl-mix i{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:rgba(251,247,236,.28);transition:background .2s}.rl-mix i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#FBF7EC;transition:transform .2s}'+
+  '.rl-mix.on i{background:#EF9F27}.rl-mix.on i::after{transform:translateX(14px);background:#1A1A1A}';
   D.head.appendChild(css);
 
   // fotos: la propia de la receta, la del manifiesto (img/manifest.json, nombres sin guiones) o img/<nombre>.jpg|png|webp; si no hay, panel de color
@@ -7534,7 +7537,7 @@ var opComi=1, opComiReceta=null;
     }).filter(Boolean);
   }
   function abrir(){
-    var mom='all',pool=[],panel=[],pes=[],rot=0,girando=false,anim=0,gana=-1,cv=null,ctx=null,S=0,CW=0,CH=0,cw=0,ch=0,RC=0,PY=0,STEP=.37,VENT=1,dpr=1,venc=[],empujado=false;
+    var mom='all',pool=[],panel=[],pes=[],rot=0,girando=false,anim=0,gana=-1,cv=null,ctx=null,S=0,CW=0,CH=0,cw=0,ch=0,RC=0,PY=0,STEP=.37,VENT=1,dpr=1,venc=[],empujado=false,mezclar=false;try{mezclar=localStorage.getItem('op_rl_mezcla')==='1';}catch(e){}
     var ov=D.createElement('div');ov.className='rl-ov';
     var bg='<div class="rl-bg"><i class="rl-w1"></i><i class="rl-w2"></i><i class="rl-glow"></i>';
     for(var q=0;q<10;q++){var z=5+Math.round(Math.random()*6);bg+='<i class="rl-sp" style="left:'+Math.round(4+Math.random()*92)+'%;width:'+z+'px;height:'+z+'px;animation-duration:'+(9+Math.round(Math.random()*9))+'s;animation-delay:-'+Math.round(Math.random()*14)+'s"></i>';}
@@ -7563,6 +7566,15 @@ var opComi=1, opComiReceta=null;
     var chips=ov.querySelector('.rl-chips'),body=ov.querySelector('.rl-stage'),ctl=ov.querySelector('.rl-ctl'),glow=ov.querySelector('.rl-glow');
     MOM.forEach(function(m){var b=D.createElement('button');b.type='button';b.className='rl-chip'+(m[0]===mom?' on':'');b.textContent=T(m[1],m[2]);b.dataset.m=m[0];
       b.addEventListener('click',function(){mom=m[0];[].forEach.call(chips.children,function(c){c.classList.toggle('on',c.dataset.m===mom);});montar();});chips.appendChild(b);});
+
+    var mix=D.createElement('button');mix.type='button';mix.className='rl-mix'+(mezclar?' on':'');mix.setAttribute('role','switch');mix.setAttribute('aria-checked',mezclar?'true':'false');
+    mix.innerHTML='<i></i><span></span>';mix.querySelector('span').textContent=T('Incluir recetas a las que les faltan pocos ingredientes','Include recipes missing a few ingredients');
+    mix.addEventListener('click',function(){
+      if(girando)return;
+      mezclar=!mezclar;try{localStorage.setItem('op_rl_mezcla',mezclar?'1':'0');}catch(e){}
+      mix.classList.toggle('on',mezclar);mix.setAttribute('aria-checked',mezclar?'true':'false');montar();
+    });
+    chips.parentNode.insertBefore(mix,chips.nextSibling);
 
     function ajustar(t,maxW,maxL){ // parte el texto en lineas que caben en maxW
       var pal=String(t).split(/\s+/),ls=[],cur='';
@@ -7617,10 +7629,10 @@ var opComi=1, opComiReceta=null;
     function montar(){
       cancelAnimationFrame(anim);girando=false;body.innerHTML='';ctl.innerHTML='';rot=0;gana=-1;cv=null;ctx=null;
       pool=candidatas(mom);faltaDe={};
-      (function(){var cp=casiListas(mom),ex=OPR.completar(pool,cp.map(function(c){return {r:c.r,faltan:c.faltan};}),2,4);
-        ex.forEach(function(r){var c=cp.filter(function(x){return x.r===r;})[0];faltaDe[r.id]=c.nombres;pool.push(r);});})();
+      var cp=casiListas(mom);
+      if(mezclar)cp.sort(function(a,b){return a.faltan-b.faltan;}).forEach(function(c){faltaDe[c.r.id]=c.nombres;pool.push(c.r);});
       venc=W.opVencimientos?W.opVencimientos():[];
-      if(!pool.length){var e=D.createElement('div');e.className='rl-empty';e.textContent=T('Con tu inventario actual no hay recetas listas ni casi listas para este momento. Agrega ingredientes o prueba con otro momento del día.','No complete recipes for this moment with your current inventory. Add ingredients or try another moment.');body.appendChild(e);return;}
+      if(!pool.length){var e=D.createElement('div');e.className='rl-empty';e.textContent=(!mezclar&&cp.length)?T('Con tu inventario actual no hay recetas listas para este momento. Activa el interruptor para incluir las que te faltan pocos ingredientes, o prueba con otro momento del día.','No recipes are ready for this moment with your current inventory. Turn on the switch to include recipes missing a few ingredients, or try another moment.'):T('Con tu inventario actual no hay recetas listas ni casi listas para este momento. Agrega ingredientes o prueba con otro momento del día.','No complete recipes for this moment with your current inventory. Add ingredients or try another moment.');body.appendChild(e);return;}
       CW=Math.min(W.innerWidth,460);S=CW;
       var presup=(W.innerHeight||800)-56-34-360; // alto que queda para el abanico
       cw=Math.round(Math.min(CW*.58,Math.max(160,(presup-110)/1.5)));ch=Math.round(cw*1.5);
